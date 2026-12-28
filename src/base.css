@@ -2,3 +2,14 @@
 html {
   font-size: 10px;
 }
+
+/* arceus buttons don't size their icons, and an unsized one shrinks to nothing in a flex row.
+   `:where` keeps this a default: an icon with its own size, by attribute or by CSS, keeps it. */
+:where(.mantine-Button-section > svg:not([width])) {
+  width: 16px;
+  height: 16px;
+}
+:where(.mantine-Button-root[data-size='xs'] .mantine-Button-section > svg:not([width])) {
+  width: 12px;
+  height: 12px;
+}
