@@ -3,6 +3,7 @@ import { SETTINGS_TABS_BY_PRODUCT } from '../components/SettingsScreen/settingsT
 import { TICKETS } from '../data/ticketsDemo';
 import { DEMO_INBOXES, INTEGRATION_FORMS, KB_TABS } from '../data/settingsDemo';
 import { FLOW_ROWS } from '../data/flowsDemo';
+import { EMAIL_FLAGS, emailTabs, type EmailTab } from '../data/emailDemo';
 import type { BroadcastTab } from '../components/BroadcastHomePage';
 import type { FlowTab } from '../components/FlowsHomePage';
 import type { BotFlowTab } from '../components/BotFlowsHomePage';
@@ -11,8 +12,10 @@ import type { TemplateChannel } from '../components/TemplatesHomePage';
 
 export type FlowKind = 'broadcast' | 'flows' | 'bot-flows';
 export type UserSettingsTab = 'account' | 'profile';
+/** What Settings → Email shows: one of its tabs, or Auto-merge's "Test on past tickets". */
+export type EmailSection = EmailTab | 'test';
 
-/** Everything the URL hash owns: `#/<product>/<item>?view=…&tab=…&flow=…&industries=1&integration=…&inbox=…&plans=1&ticket=…&user=…`. */
+/** Everything the URL hash owns: `#/<product>/<item>?view=…&tab=…&flow=…&industries=1&integration=…&inbox=…&plans=1&section=…&rule=…&ticket=…&user=…`. */
 export type Screen = {
   product: SidebarProduct;
   selected: string;
@@ -26,6 +29,10 @@ export type Screen = {
   inbox: string;
   /** HelpDesk Billing's "Change plan" sub-view. */
   changePlan: boolean;
+  /** The open section of HelpDesk's Email settings; '' on every other Screen. */
+  emailSection: EmailSection | '';
+  /** The auto-merge rule being edited, by id, or 'new'; '' when the list shows. */
+  rule: string;
   /** The open ticket's id. Only Helpdesk Tickets has one; elsewhere it stays at the default. */
   ticket: string;
   /** The Flow editor's flow: a row id, or 'new' for "+ New". '' outside the editor. */
@@ -33,7 +40,7 @@ export type Screen = {
   userSettings: UserSettingsTab | null;
 };
 
-const DEFAULTS = { view: 'list', manageIndustries: false, integration: '', inbox: '', changePlan: false, ticket: TICKETS[0].id, userSettings: null } as const;
+const DEFAULTS = { view: 'list', manageIndustries: false, integration: '', inbox: '', changePlan: false, rule: '', ticket: TICKETS[0].id, userSettings: null } as const;
 
 const TEMPLATE_CHANNELS = ['whatsapp', 'sms', 'email'] satisfies TemplateChannel[];
 /** Each list Screen's List tabs, by `<product>/<item>`; the first is the default. */
@@ -62,6 +69,13 @@ function tabsOf(product: SidebarProduct, selected: string): { ids: readonly stri
   if (selected === 'settings') return { ids: SETTINGS_TABS_BY_PRODUCT[product].map((t) => t.id), fallback: 'inboxes' };
   const ids = LIST_TABS[`${product}/${selected}`] ?? [];
   return { ids, fallback: ids[0] ?? '' };
+}
+
+const EMAIL_TABS = emailTabs(EMAIL_FLAGS);
+/** The first tab the account has is the default; the test page belongs to Auto-merge. */
+function emailSectionOf(value: unknown): EmailSection | '' {
+  const sections: EmailSection[] = EMAIL_TABS.includes('auto-merge') ? [...EMAIL_TABS, 'test'] : EMAIL_TABS;
+  return sections.find((section) => section === value) ?? sections[0] ?? '';
 }
 
 const isProduct = (value: string): value is SidebarProduct =>
@@ -95,6 +109,7 @@ export function toScreen(fields: { product: string; selected: string } & Partial
   const tab = tabs.ids.some((id) => id === fields.tab) ? String(fields.tab) : tabs.fallback;
   const kind = flowKindOf(product, selected);
   const view = fields.view === 'canvas' && kind ? 'canvas' : 'list';
+  const emailSection = onSettings && tab === 'email' ? emailSectionOf(fields.emailSection) : '';
   return {
     product,
     selected,
@@ -111,6 +126,9 @@ export function toScreen(fields: { product: string; selected: string } & Partial
         : DEFAULTS.integration,
     inbox: onSettings && (tab === 'inboxes' || tab === 'widget') && DEMO_INBOXES.some((i) => i.id === fields.inbox) ? String(fields.inbox) : DEFAULTS.inbox,
     changePlan: onSettings && product === 'helpdesk' && tab === 'billing' && fields.changePlan === true,
+    emailSection,
+    // Rules can be created while the app runs, so an id is only checked for its shape; the form handles a missing rule.
+    rule: emailSection === 'auto-merge' && typeof fields.rule === 'string' && /^[\w-]+$/.test(fields.rule) ? fields.rule : DEFAULTS.rule,
     ticket:
       product === 'helpdesk' && selected === 'tickets' && TICKETS.some((t) => t.id === fields.ticket)
         ? String(fields.ticket)
@@ -133,6 +151,8 @@ export function parseHash(hash: string): Screen {
     integration: params.get('integration'),
     inbox: params.get('inbox'),
     changePlan: params.get('plans') === '1',
+    emailSection: params.get('section'),
+    rule: params.get('rule'),
     ticket: params.get('ticket'),
     flow: params.get('flow'),
     userSettings: params.get('user'),
@@ -148,6 +168,8 @@ export function toHash(screen: Screen) {
   if (screen.integration) params.set('integration', screen.integration);
   if (screen.inbox) params.set('inbox', screen.inbox);
   if (screen.changePlan) params.set('plans', '1');
+  if (screen.emailSection && screen.emailSection !== EMAIL_TABS[0]) params.set('section', screen.emailSection);
+  if (screen.rule) params.set('rule', screen.rule);
   if (screen.ticket !== DEFAULTS.ticket) params.set('ticket', screen.ticket);
   const kind = flowKindOf(screen.product, screen.selected);
   if (kind && screen.view === 'canvas' && screen.flow !== defaultFlow(kind, screen.tab)) params.set('flow', screen.flow);
@@ -156,7 +178,7 @@ export function toHash(screen: Screen) {
   return `#/${screen.product}/${screen.selected}${query ? `?${query}` : ''}`;
 }
 
-const KNOWN_PARAMS = ['view', 'tab', 'flow', 'industries', 'integration', 'inbox', 'plans', 'ticket', 'user'];
+const KNOWN_PARAMS = ['view', 'tab', 'flow', 'industries', 'integration', 'inbox', 'plans', 'section', 'rule', 'ticket', 'user'];
 
 /** The hash with unknown query parameters removed, to compare against `toHash`. */
 export function withoutUnknownParams(hash: string) {

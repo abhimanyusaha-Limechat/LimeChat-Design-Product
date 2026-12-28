@@ -52,3 +52,16 @@ describe('ticket', () => {
     },
   );
 });
+
+describe('email settings', () => {
+  const base = '#/helpdesk/settings?tab=email';
+  it.each([base, `${base}&section=auto-merge`, `${base}&section=test`, `${base}&section=auto-merge&rule=new`, `${base}&section=auto-merge&rule=rule-2`])(
+    'round-trips %s',
+    (hash) => expect(toHash(parseHash(hash))).toBe(hash),
+  );
+
+  it('opens Intake for an unknown section, and drops a rule outside Auto-merge', () => {
+    expect(parseHash(`${base}&section=nope&rule=rule-2`)).toMatchObject({ emailSection: 'intake', rule: '' });
+    expect(parseHash('#/helpdesk/settings?tab=tags&section=test')).toMatchObject({ emailSection: '', rule: '' });
+  });
+});

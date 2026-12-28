@@ -175,6 +175,13 @@
 }
 
 /* --- Badges ------------------------------------------------------------- */
+.lc-ticket-row__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+}
+
 .lc-ticket-row__badge {
   flex-shrink: 0;
   display: inline-flex;

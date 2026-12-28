@@ -90,7 +90,7 @@ import { MessageBubble, PiMask, ProfaneWord } from './components/MessageBubble';
 | `link`            | `{ title, description?, domain?, thumbnail? }` — for `variant="link"`                             | —         |
 | `attachment`      | `{ title, meta?, fileType?, thumbnail? }` — for `variant="attachment"`                            | —         |
 | `location`        | `{ thumbnail? }` — for `variant="location"`                                                        | —         |
-| `note`            | `{ ticketId?, onViewTicket? }` — for `variant="note"`                                              | —         |
+| `note`            | `{ ticketId?, onViewTicket? }` — for `variant="note"`; "View ticket" shows only with a `ticketId`                                              | —         |
 
 Also accepts native `<div>` attributes and forwards `ref`.
 

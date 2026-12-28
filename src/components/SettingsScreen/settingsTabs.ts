@@ -1,5 +1,6 @@
 import { type SettingsTab } from '../SettingsPage';
 import { type SidebarProduct } from '../Sidebar/presets';
+import { EMAIL_FLAGS, emailTabs } from '../../data/emailDemo';
 
 // Settings tab metadata: which tabs each Product lists, and the copy, CTA and list-page variant for each.
 // Navigation (URL validation) and the breadcrumb read the same tables as the Settings Screen.
@@ -24,6 +25,8 @@ export const HELPDESK_SETTINGS_TABS: SettingsTab[] = [
   { id: 'custom-fields', label: 'Custom fields' },
   { id: 'ticket-assignment', label: 'Ticket Assignment' },
   { id: 'sla-rules', label: 'SLA rules' },
+  // Hidden for accounts with neither email feature, which also makes its URL fall back to Inboxes.
+  ...(emailTabs(EMAIL_FLAGS).length > 0 ? [{ id: 'email', label: 'Email' }] : []),
   { id: 'canned-responses', label: 'Canned responses' },
   { id: 'tags', label: 'Tags' },
   { id: 'hd-attribution', label: 'Attribution' },
@@ -130,6 +133,10 @@ export const SETTINGS_COPY: Record<string, { title: string; description: string 
   'sla-rules': {
     title: 'SLA rules',
     description: 'Set response and resolution time targets for your tickets.',
+  },
+  email: {
+    title: 'Email',
+    description: 'Decide how incoming emails become tickets, across all your email inboxes.',
   },
   'canned-responses': {
     title: 'Canned responses',

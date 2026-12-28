@@ -59,8 +59,8 @@ const TOP_NAV_BY_PRODUCT = {
 export function App() {
   const { signOut } = useClerk();
   const nav = useAppNavigation();
-  const { product, selected, page, tab, manageIndustries, integration, inbox, changePlan, userSettingsTab, ticketId, flowKind, flowId } = nav;
-  const { switchProduct, leaveCanvas, setTab, setManageIndustries, setIntegration, setInbox, setChangePlan, setUserSettingsTab } = nav;
+  const { product, selected, page, tab, manageIndustries, integration, inbox, changePlan, emailSection, emailRule, userSettingsTab, ticketId, flowKind, flowId } = nav;
+  const { switchProduct, leaveCanvas, setTab, setManageIndustries, setIntegration, setInbox, setChangePlan, setEmailSection, setEmailRule, setUserSettingsTab } = nav;
   const preset = sidebarPresets[product];
   // Account/Profile settings reached from the avatar popover — a dedicated
   // page with just those two tabs, separate from the product's own (much
@@ -223,6 +223,8 @@ export function App() {
                         ...(integration ? [{ label: findIntegrationPartner(integration)?.name ?? integration }] : []),
                         ...(inbox ? [{ label: DEMO_INBOXES.find((i) => i.id === inbox)?.name ?? inbox }] : []),
                         ...(changePlan ? [{ label: 'Change plan' }] : []),
+                        ...(emailSection === 'test' ? [{ label: 'Test on past tickets' }] : []),
+                        ...(emailRule ? [{ label: emailRule === 'new' ? 'New rule' : 'Edit rule' }] : []),
                       ]
                     : page === 'knowledge-base'
                       ? [
@@ -377,6 +379,10 @@ export function App() {
               onInboxChange={setInbox}
               changePlan={changePlan}
               onChangePlanChange={setChangePlan}
+              emailSection={emailSection}
+              emailRule={emailRule}
+              onEmailSectionChange={setEmailSection}
+              onEmailRuleChange={setEmailRule}
             />
           )}
 

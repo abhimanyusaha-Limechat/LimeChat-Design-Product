@@ -237,6 +237,28 @@
 
 /* --- Narrow containers: stack label above control --------------------- */
 
+.lc-inbs__priority {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.lc-inbs__priority button {
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  color: var(--lc-inbs-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lc-inbs__priority button:focus-visible {
+  outline: 2px solid var(--lc-inbs-primary);
+  outline-offset: 2px;
+}
+
 /* --- Configuration --------------------------------------------------- */
 
 .lc-inbs__copy {

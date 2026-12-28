@@ -89,6 +89,8 @@ export interface InboxSettingsProps {
   type: InboxType;
   /** The channel identifier (phone number, email address or handle); read-only. */
   detail: string;
+  /** Email inboxes only: where the inbox stands in the account's Inbox priority. */
+  priority?: { position: number; total: number; onManage: () => void };
   values: InboxSettingsValues;
   onChange: (patch: Partial<InboxSettingsValues>) => void;
   /** Templates a waiting reminder can send. */
@@ -201,7 +203,7 @@ function WidgetPanel({ tab, props }: { tab: string; props: InboxSettingsProps })
   }
 }
 
-function GeneralTab({ type, detail, values, onChange, templates }: InboxSettingsProps) {
+function GeneralTab({ type, detail, priority, values, onChange, templates }: InboxSettingsProps) {
   const nameId = useId();
   const detailId = useId();
   const waitMessageId = useId();
@@ -223,6 +225,18 @@ function GeneralTab({ type, detail, values, onChange, templates }: InboxSettings
             </div>
             <TextInput id={detailId} value={detail} readOnly />
           </div>
+          {priority && (
+            <div className="lc-inbs__row">
+              <div className="lc-inbs__row-label">
+                <span className="lc-inbs__label">Inbox priority</span>
+                <p className="lc-inbs__row-desc">Which inbox gets the ticket when an email is sent to several.</p>
+              </div>
+              <p className="lc-inbs__priority">
+                Priority {priority.position} of {priority.total} ·{' '}
+                <button type="button" onClick={priority.onManage}>Manage in Settings → Email</button>
+              </p>
+            </div>
+          )}
         </div>
       </section>
 

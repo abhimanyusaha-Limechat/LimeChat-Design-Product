@@ -438,10 +438,18 @@ export const MessageBubble = memo(forwardRef<HTMLDivElement, MessageBubbleProps>
                   </>
                 )}
               </div>
-              {children && <p className="lc-message-bubble__note-text">{children}</p>}
-              <Button size="xs" variant="default" rightSection={<ArrowRightIcon />} onClick={note?.onViewTicket}>
-                View ticket
-              </Button>
+              {children && (
+                <p className="lc-message-bubble__note-text">
+                  {children}
+                  {/* Without the button below, the time sits beside the last line, as on a text message. */}
+                  {!note?.ticketId && <span className="lc-message-bubble__text-spacer" aria-hidden="true" />}
+                </p>
+              )}
+              {note?.ticketId && (
+                <Button size="xs" variant="default" rightSection={<ArrowRightIcon />} onClick={note.onViewTicket}>
+                  View ticket
+                </Button>
+              )}
             </>
           )}
 

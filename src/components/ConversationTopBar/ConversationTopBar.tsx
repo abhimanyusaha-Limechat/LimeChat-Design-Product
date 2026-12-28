@@ -19,7 +19,7 @@ import { TicketIcon, type TicketChannel } from '../TicketListItem';
 import './ConversationTopBar.css';
 import { iconProps } from '../iconProps';
 import { Icon, ChevronDownIcon } from '../icons';
-import { Avatar, Button } from 'arceus';
+import { Avatar, Badge, Button, Tooltip } from 'arceus';
 
 const PhoneIcon = () => <Icon name="phone" />;
 const WhatsAppIcon = () => <Icon name="whatsapp" />;
@@ -49,6 +49,10 @@ export interface ConversationTopBarProps extends Omit<HTMLAttributes<HTMLDivElem
   isNew?: boolean;
   phone?: string;
   inboxName?: string;
+  /** A closed ticket: shows a Closed badge and no status control. */
+  closed?: boolean;
+  /** A regulator ticket: shows an "Agent only" badge. */
+  agentOnly?: boolean;
   /** Shows the "AVAILABLE" pill above the call button. */
   callAvailable?: boolean;
   onCall?: () => void;
@@ -69,6 +73,8 @@ export const ConversationTopBar = forwardRef<HTMLDivElement, ConversationTopBarP
     isNew = false,
     phone,
     inboxName,
+    closed = false,
+    agentOnly = false,
     callAvailable = false,
     onCall,
     onResolve,
@@ -97,6 +103,12 @@ export const ConversationTopBar = forwardRef<HTMLDivElement, ConversationTopBarP
           <div className="lc-conv-top__name-row">
             <span className="lc-conv-top__name">{name}</span>
             {isNew && <span className="lc-conv-top__badge">new</span>}
+            {closed && <Badge size="sm" variant="light" color="gray">Closed</Badge>}
+            {agentOnly && (
+              <Tooltip label="A regulator is on this ticket. The bot never replies to it.">
+                <Badge size="sm" variant="light" color="red" tabIndex={0}>Agent only</Badge>
+              </Tooltip>
+            )}
           </div>
           {(phone || inboxName) && (
             <div className="lc-conv-top__meta">
@@ -120,30 +132,32 @@ export const ConversationTopBar = forwardRef<HTMLDivElement, ConversationTopBarP
           </Button>
         </div>
 
-        <div className="lc-conv-top__split">
-          <Button size="sm" variant="filled" color="primary" onClick={onResolve}>
-            {resolveLabel}
-          </Button>
-          <Menu
-            ariaLabel="Resolve status"
-            width={160}
-            items={RESOLVE_STATUSES.map((status) => ({
-              label: status,
-              onClick: () => onResolveStatusChange?.(status),
-            }))}
-            trigger={({ ref, onClick }) => (
-              <button
-                ref={ref}
-                type="button"
-                className="lc-conv-top__icon-btn"
-                aria-label="More resolve options"
-                onClick={onClick}
-              >
-                <ChevronDownIcon />
-              </button>
-            )}
-          />
-        </div>
+        {!closed && (
+          <div className="lc-conv-top__split">
+            <Button size="sm" variant="filled" color="primary" onClick={onResolve}>
+              {resolveLabel}
+            </Button>
+            <Menu
+              ariaLabel="Resolve status"
+              width={160}
+              items={RESOLVE_STATUSES.map((status) => ({
+                label: status,
+                onClick: () => onResolveStatusChange?.(status),
+              }))}
+              trigger={({ ref, onClick }) => (
+                <button
+                  ref={ref}
+                  type="button"
+                  className="lc-conv-top__icon-btn"
+                  aria-label="More resolve options"
+                  onClick={onClick}
+                >
+                  <ChevronDownIcon />
+                </button>
+              )}
+            />
+          </div>
+        )}
 
         <ActionMenu
           ariaLabel="Ticket actions"

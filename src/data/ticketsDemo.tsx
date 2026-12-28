@@ -1,7 +1,9 @@
 import { type TicketChannel } from '../components/TicketListItem';
-import { type ComponentProps, type ReactNode } from 'react';
+import { type ComponentProps } from 'react';
 import { MessageBubble } from '../components/MessageBubble';
 import { CrmTicketCreate, type TicketDetailsField, type TicketDetailsSection } from '../components/TicketDetailsPanel';
+import { type EmailMessageProps } from '../components/EmailMessage';
+import { EMAIL_FEATURE_THREADS, EMAIL_FEATURE_TICKETS } from './emailTicketsDemo';
 import { EXTRA_CRM_PARTNERS, INTEGRATION_CATEGORIES } from './settingsDemo';
 
 export interface TicketRowData {
@@ -16,6 +18,19 @@ export interface TicketRowData {
   message: string;
   assignee?: string;
   unreadCount?: number;
+  /** Email tickets only, from here down. */
+  subject?: string;
+  inbox?: string;
+  /** Open when left out. */
+  status?: 'Open' | 'Closed';
+  /** The main ticket's id, for a merged ticket. */
+  mergedInto?: string;
+  /** Conversation tags; the shared demo tags when left out. */
+  tags?: string[];
+  /** A regulator ticket: the bot never replies to it. */
+  agentOnly?: boolean;
+  /** Every inbox one email reached, when there are several. */
+  receivedVia?: string[];
 }
 
 export interface ConversationEntry {
@@ -67,20 +82,33 @@ export const CONVERSATIONS: Record<string, ConversationEntry[]> = {
   ],
 };
 
-export interface EmailThreadEntry {
+export type EmailThreadEntry = Pick<
+  EmailMessageProps,
+  'senderName' | 'senderEmail' | 'recipientSummary' | 'date' | 'badgeLabel' | 'preview' | 'body' | 'attachments' | 'details' | 'defaultExpanded'
+> & {
   id: string;
-  senderName: string;
-  senderEmail: string;
-  date: string;
-  badgeLabel?: string;
-  preview: string;
-  body: ReactNode;
-  defaultExpanded?: boolean;
+  kind?: undefined;
+  /** The merged ticket's number, when a merge brought this email here. */
+  mergedFrom?: string;
+};
+
+/** One entry of an email ticket's conversation. A `ticketNumber` also appears in the text, and links there. */
+export type EmailThreadItem =
+  | EmailThreadEntry
+  | ({ kind: 'note' } & ThreadLine)
+  | ({ kind: 'activity' } & ThreadLine);
+
+interface ThreadLine {
+  id: string;
+  text: string;
+  time: string;
+  ticketNumber?: string;
 }
 
 /** Per-ticket email threads, keyed by ticket id — same incoming/outgoing pairing as
  * `CONVERSATIONS`, rendered as a stack of `EmailMessage` rows instead of chat bubbles. */
-export const EMAIL_THREADS: Record<string, EmailThreadEntry[]> = {
+export const EMAIL_THREADS: Record<string, EmailThreadItem[]> = {
+  ...EMAIL_FEATURE_THREADS,
   't-3': [
     {
       id: 'e-1',
@@ -419,22 +447,24 @@ export const TICKET_DETAIL_SECTIONS: TicketDetailsSection[] = [
 
 /** Demo tickets — t-1..t-4 are 2 linked pairs (WhatsApp incoming/outgoing, Email
  * incoming/outgoing) that exercise both message directions; t-5..t-14 pad out the
- * list with a variety of channels, assignees, and unread states. */
+ * list with a variety of channels, assignees, and unread states; the rest show email intake
+ * and auto-merge. */
 export const TICKETS: TicketRowData[] = [
   { id: 't-1', ticketId: '100230', channel: 'whatsapp', user: 'John', phone: '98765 43210', avatarCount: 2, isNew: true, timestamp: '4 minutes ago', message: 'Hey, is my order still on its way? It has been 3 days already.', assignee: 'Jane', unreadCount: 2 },
   { id: 't-2', ticketId: '100231', channel: 'whatsapp', user: 'John', phone: '98765 43210', avatarCount: 2, timestamp: '2 minutes ago', message: 'Anytime! Let us know if it does not arrive today.', assignee: 'Jane' },
-  { id: 't-3', ticketId: '100232', channel: 'email', user: 'Aditi Rao', timestamp: '12 minutes ago', message: 'Following up on the refund request I submitted last week.', assignee: 'Marcus', unreadCount: 1 },
-  { id: 't-4', ticketId: '100233', channel: 'email', user: 'Aditi Rao', timestamp: '9 minutes ago', message: "You're welcome! Let us know if there's anything else.", assignee: 'Marcus' },
+  { id: 't-3', ticketId: '100232', channel: 'email', inbox: 'Aurora Botanicals CS', user: 'Aditi Rao', timestamp: '12 minutes ago', message: 'Following up on the refund request I submitted last week.', assignee: 'Marcus', unreadCount: 1 },
+  { id: 't-4', ticketId: '100233', channel: 'email', inbox: 'Wildflower Skincare', user: 'Aditi Rao', timestamp: '9 minutes ago', message: "You're welcome! Let us know if there's anything else.", assignee: 'Marcus' },
   { id: 't-5', ticketId: '100234', channel: 'instagram', user: 'the.skincare.edit', isNew: true, timestamp: '20 minutes ago', message: 'Do you restock the lavender candle? Sold out everywhere.', unreadCount: 3 },
   { id: 't-6', ticketId: '100235', channel: 'sms', user: 'Rahul Verma', timestamp: '35 minutes ago', message: 'OTP did not arrive, can you resend it please?', assignee: 'Jane' },
   { id: 't-7', ticketId: '100236', channel: 'whatsapp', user: 'Priya Nair', avatarCount: 2, timestamp: '1 hour ago', message: 'Thanks for the quick help earlier, resolved now!', assignee: 'Marcus' },
-  { id: 't-8', ticketId: '100237', channel: 'email', user: 'Support Team', timestamp: '2 hours ago', message: 'Escalation: customer requesting a callback about billing.', assignee: 'Marcus', unreadCount: 5 },
+  { id: 't-8', ticketId: '100237', channel: 'email', inbox: 'Northstar Insurance', user: 'Support Team', timestamp: '2 hours ago', message: 'Escalation: customer requesting a callback about billing.', assignee: 'Marcus', unreadCount: 5 },
   { id: 't-9', ticketId: '100238', channel: 'instagram', user: 'urban.threads.co', timestamp: '3 hours ago', message: 'Is the summer collection back in stock yet?', assignee: 'Jane' },
   { id: 't-10', ticketId: '100239', channel: 'sms', user: 'Karan Mehta', isNew: true, timestamp: '4 hours ago', message: 'Package shows delivered but I never received it.', unreadCount: 1 },
   { id: 't-11', ticketId: '100240', channel: 'whatsapp', user: 'Sneha Iyer', avatarCount: 1, timestamp: '5 hours ago', message: 'Can I exchange this for a different size?', assignee: 'Marcus' },
-  { id: 't-12', ticketId: '100241', channel: 'email', user: 'Vikram Singh', timestamp: '6 hours ago', message: 'Invoice copy needed for reimbursement, please advise.', assignee: 'Jane' },
+  { id: 't-12', ticketId: '100241', channel: 'email', inbox: 'Summit Cycles', user: 'Vikram Singh', timestamp: '6 hours ago', message: 'Invoice copy needed for reimbursement, please advise.', assignee: 'Jane' },
   { id: 't-13', ticketId: '100242', channel: 'instagram', user: 'thefitnessjourney', timestamp: '8 hours ago', message: 'Do you ship internationally to Singapore?', unreadCount: 2 },
   { id: 't-14', ticketId: '100243', channel: 'sms', user: 'Neha Kapoor', timestamp: '1 day ago', message: 'Thanks, the replacement arrived today!', assignee: 'Marcus' },
+  ...EMAIL_FEATURE_TICKETS,
   {
     id: 't-showcase',
     ticketId: '100244',

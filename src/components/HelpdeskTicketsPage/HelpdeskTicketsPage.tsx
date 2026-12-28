@@ -127,6 +127,8 @@ function useResizableWidth(defaultWidth: number, min: number, max: number, direc
 export interface HelpdeskTicketsPageProps extends HTMLAttributes<HTMLDivElement> {
   ticketsSection: ReactNode;
   conversationTopBar?: ReactNode;
+  /** Between the top bar and the conversation; stays put while the conversation scrolls. */
+  conversationBanner?: ReactNode;
   conversation?: ReactNode;
   /**
    * Windowed alternative to `conversation` for threads that can grow long (e.g. a live
@@ -163,6 +165,7 @@ export const HelpdeskTicketsPage = forwardRef<HTMLDivElement, HelpdeskTicketsPag
   {
     ticketsSection,
     conversationTopBar,
+    conversationBanner,
     conversation,
     conversationItems,
     conversationKey,
@@ -228,6 +231,7 @@ export const HelpdeskTicketsPage = forwardRef<HTMLDivElement, HelpdeskTicketsPag
 
       <div className="lc-hd-tickets__main">
         {conversationTopBar && <div className="lc-hd-tickets__topbar" data-anchor="conversation-header">{conversationTopBar}</div>}
+        {conversationBanner && <div className="lc-hd-tickets__banner" data-anchor="conversation-banner">{conversationBanner}</div>}
         {conversationItems ? (
           <Virtuoso
             ref={virtuosoRef}

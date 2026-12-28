@@ -64,7 +64,8 @@
   padding: 8px;
 }
 
-.lc-hd-tickets__topbar {
+.lc-hd-tickets__topbar,
+.lc-hd-tickets__banner {
   flex-shrink: 0;
 }
 

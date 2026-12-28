@@ -88,6 +88,36 @@ _Avoid_: Tokens (none exist yet for spacing or type)
 What an agent works with while one ticket is open: the reply draft, email recipients, Resolve status, assigned agent and team, message reactions, and the Commerce session. It starts fresh when the ticket changes; the details panel tab is not part of it.
 _Avoid_: Ticket state, conversation state
 
+## Email
+
+**Inbox priority**:
+The account's order of its email inboxes. One email sent to several of them opens one ticket, in the inbox highest on the list.
+_Avoid_: Inbox ranking, routing order
+
+**Received via**:
+Every inbox one email reached, shown on its ticket.
+_Avoid_: Copies, duplicates
+
+**Regulator**:
+An address or domain on the account's list, such as an ombudsman. A ticket whose email names one is Agent only: the bot never replies to it and it is never auto-merged. Removing the *regulator* label doesn't change that.
+_Avoid_: Authority, VIP
+
+**Auto-merge rule**:
+Conditions checked on a new email against each of the customer's other tickets, and the actions to take when all are true. Rules run in order and the first match wins.
+_Avoid_: Automation rule (a separate HelpDesk feature), merge workflow
+
+**Main ticket**:
+The ticket that stays open after a merge and receives the other ticket's emails.
+_Avoid_: Parent, primary, original ticket
+
+**Merged ticket**:
+A ticket closed by a merge, manual or automatic, and linked to its Main ticket. It stays Closed even if the customer replies on it.
+_Avoid_: Child, duplicate ticket
+
+**Pointer email**:
+The automatic reply to a merged email that tells the customer which Main ticket is handling it.
+_Avoid_: Auto-reply, redirect email
+
 ## Commerce
 
 **Commerce session**:

@@ -28,6 +28,7 @@ import {
   type CsatRatingScale,
   type CsatTimeDelay,
 } from '../BotCsatSettings';
+import { EmailSettings, EmailSettingsActions, emailHeader, useEmailSettings } from '../EmailSettings';
 import { TicketAssignmentSettings, type AssignmentStrategy } from '../TicketAssignmentSettings';
 import { IntegrationsHomePage } from '../IntegrationsHomePage';
 import { IntegrationSettings } from '../IntegrationSettings';
@@ -70,6 +71,8 @@ import {
   findIntegrationPartner,
   withFieldMeta,
 } from '../../data/settingsDemo';
+import { EMAIL_FLAGS } from '../../data/emailDemo';
+import type { EmailSection } from '../../hooks/navigationHash';
 import { DEMO_TEMPLATES } from '../../data/templatesDemo';
 import {
   HELPDESK_ADD_CTA,
@@ -95,11 +98,17 @@ export interface SettingsScreenProps {
   inbox: string;
   /** HelpDesk Billing's "Change plan" sub-view. */
   changePlan: boolean;
+  /** The open section of the Email tab; '' on other tabs. */
+  emailSection: EmailSection | '';
+  /** The auto-merge rule being edited, by id, or 'new'; '' shows the list. */
+  emailRule: string;
   onTabChange: (id: string) => void;
   onManageIndustriesChange: (next: boolean) => void;
   onIntegrationChange: (partnerId: string) => void;
   onInboxChange: (inboxId: string) => void;
   onChangePlanChange: (open: boolean) => void;
+  onEmailSectionChange: (section: EmailSection) => void;
+  onEmailRuleChange: (ruleId: string) => void;
 }
 
 const WhatsAppIcon = () => <Icon name="whatsapp" stroke="#8C8C8C" />;
@@ -258,11 +267,15 @@ export function SettingsScreen({
   integration: integrationId,
   inbox: inboxId,
   changePlan,
+  emailSection,
+  emailRule,
   onTabChange,
   onManageIndustriesChange,
   onIntegrationChange,
   onInboxChange,
   onChangePlanChange,
+  onEmailSectionChange,
+  onEmailRuleChange,
 }: SettingsScreenProps) {
   const copy = SETTINGS_COPY[settingsTab];
   // The search box is shared by every tab's table but belongs to one tab: reading it under a
@@ -442,6 +455,16 @@ export function SettingsScreen({
     botIntent: { days: 2, hours: 0 },
   });
 
+  const emailState = useEmailSettings();
+  const email = emailSection && {
+    state: emailState,
+    section: emailSection,
+    ruleKey: emailRule,
+    onSectionChange: onEmailSectionChange,
+    onRuleOpen: onEmailRuleChange,
+  };
+  const emailSubPage = email ? emailHeader(email) : undefined;
+
   const [assignStrategy, setAssignStrategy] = useState<AssignmentStrategy>('round-robin');
   // A handful of inboxes start on manual assignment so both panels have content.
   const [assignManualIds, setAssignManualIds] = useState(() => DEMO_INBOXES.slice(0, 6).map((i) => i.id));
@@ -540,7 +563,7 @@ export function SettingsScreen({
               ? editedInbox.name
               : changePlan
               ? 'Change plan'
-              : copy.title
+              : (emailSubPage?.title ?? copy.title)
       }
       titleIcon={
         integration ? (
@@ -556,7 +579,9 @@ export function SettingsScreen({
             ? () => onInboxChange('')
             : changePlan
               ? () => onChangePlanChange(false)
-              : undefined
+              : emailSubPage
+                ? () => onEmailSectionChange('auto-merge')
+                : undefined
       }
       description={
         manageIndustries
@@ -567,13 +592,15 @@ export function SettingsScreen({
               ? undefined
               : changePlan
               ? `You are on ${CURRENT_PLAN_TIER.name} at $${CURRENT_PLAN_TIER.pricePerMonth}/month. Prices are in USD. Recurring and usage-based charges bill every 30 days.`
-              : copy.description
+              : emailSubPage
+                ? emailSubPage.description
+                : copy.description
       }
       contentPadding={changePlan ? '48px 72px 72px' : settingsTab === 'custom-fields' ? 20 : undefined}
       detailPanel={detailPanel}
-      // The inbox edit page has no tutorial or docs page of its own.
-      onWatchVideo={editedInbox ? undefined : () => alert(`Play tutorial video: ${copy.title}`)}
-      onViewDocs={editedInbox ? undefined : () => alert(`Open docs: ${copy.title}`)}
+      // Edit pages have no tutorial or docs page of their own.
+      onWatchVideo={editedInbox || emailSubPage ? undefined : () => alert(`Play tutorial video: ${copy.title}`)}
+      onViewDocs={editedInbox || emailSubPage ? undefined : () => alert(`Open docs: ${copy.title}`)}
       headerActions={
         editedInbox ? (
           <>
@@ -596,6 +623,8 @@ export function SettingsScreen({
               Update
             </Button>
           </>
+        ) : email ? (
+          <EmailSettingsActions {...email} savingIntake={savingHelpdeskSettings} onIntakeSaved={fakeVerify} />
         ) : manageIndustries ? (
           <>
             <Button variant="default" size="sm" onClick={() => onManageIndustriesChange(false)}>
@@ -799,6 +828,15 @@ export function SettingsScreen({
           variant={settingsTab === 'widget' ? 'widget' : 'inbox'}
           type={editedInbox.type}
           detail={editedInbox.detail}
+          priority={
+            EMAIL_FLAGS.intake && editedInbox.type === 'email'
+              ? {
+                  position: emailState.savedIntake.priority.indexOf(editedInbox.id) + 1,
+                  total: emailState.savedIntake.priority.length,
+                  onManage: () => onTabChange('email'),
+                }
+              : undefined
+          }
           templates={REMINDER_TEMPLATES}
           agents={[...INBOX_AGENTS, ...createdAgents]}
           onCreateAgent={(agent) => {
@@ -856,6 +894,8 @@ export function SettingsScreen({
             }))
           }
         />
+      ) : email ? (
+        <EmailSettings flags={EMAIL_FLAGS} {...email} />
       ) : settingsTab === 'ticket-assignment' ? (
         <TicketAssignmentSettings
           inboxes={DEMO_INBOXES}

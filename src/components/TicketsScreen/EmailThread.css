@@ -1,0 +1,44 @@
+/* EmailThread — what sits around the emails in an email ticket's conversation. */
+.lc-email-thread__activity,
+.lc-email-thread__merged-from {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mantine-color-light);
+}
+
+.lc-email-thread__activity {
+  padding: 12px 24px;
+  text-align: center;
+}
+
+.lc-email-thread__time {
+  white-space: nowrap;
+}
+.lc-email-thread__time::before {
+  content: '· ';
+}
+
+.lc-email-thread__merged-from {
+  padding: 8px 12px 4px;
+}
+
+.lc-email-thread__link {
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--mantine-color-primary-7);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lc-email-thread__link:focus-visible {
+  outline: 2px solid var(--mantine-color-primary-6);
+  outline-offset: 2px;
+}
+
+.lc-email-thread__email p {
+  margin-top: 0;
+}

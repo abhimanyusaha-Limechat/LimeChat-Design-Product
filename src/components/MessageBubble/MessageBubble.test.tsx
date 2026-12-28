@@ -173,3 +173,12 @@ describe('MessageBubble reactions', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 });
+
+describe('MessageBubble private note', () => {
+  it('offers "View ticket" only when the note names a ticket', () => {
+    const { rerender } = render(<MessageBubble side="agent" variant="note">Bounced</MessageBubble>);
+    expect(screen.queryByRole('button', { name: 'View ticket' })).not.toBeInTheDocument();
+    rerender(<MessageBubble side="agent" variant="note" note={{ ticketId: '100245' }}>Possible duplicate</MessageBubble>);
+    expect(screen.getByRole('button', { name: 'View ticket' })).toBeInTheDocument();
+  });
+});

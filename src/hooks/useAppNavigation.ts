@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { sidebarPresets, type SidebarProduct } from '../components/Sidebar/presets';
-import { flowKindOf, parseHash, toHash, toScreen, withoutUnknownParams, type FlowKind, type Screen, type UserSettingsTab } from './navigationHash';
+import { flowKindOf, parseHash, toHash, toScreen, withoutUnknownParams, type EmailSection, type FlowKind, type Screen, type UserSettingsTab } from './navigationHash';
 
-export type { FlowKind };
+export type { EmailSection, FlowKind };
 
 /** Everything the app shell can show in its main area. Exactly one is current at a time. */
 export type Page =
@@ -56,7 +56,7 @@ export function pageOf({ product, selected, view, userSettings }: Screen): Page 
  */
 export function useAppNavigation() {
   const [screen, setScreen] = useState(() => parseHash(window.location.hash));
-  const { product, selected, tab, manageIndustries, integration, inbox, changePlan, ticket, flow, userSettings } = screen;
+  const { product, selected, tab, manageIndustries, integration, inbox, changePlan, emailSection, rule, ticket, flow, userSettings } = screen;
   const flowKind = flowKindOf(product, selected);
   const page = pageOf(screen);
 
@@ -96,6 +96,10 @@ export function useAppNavigation() {
     inbox,
     /** HelpDesk Billing's "Change plan" sub-view is open. */
     changePlan,
+    /** The open section of HelpDesk's Email settings; '' elsewhere. */
+    emailSection,
+    /** The auto-merge rule being edited: an id or 'new'; '' when the list shows. */
+    emailRule: rule,
     ticketId: ticket,
     /** Which Broadcast, Flow or Bot flow list/editor this item opens, if any. */
     flowKind,
@@ -110,14 +114,18 @@ export function useAppNavigation() {
     leaveCanvas: () => update({ view: 'list' }),
     openUserSettings: (tab: UserSettingsTab) => update({ userSettings: tab }),
     setUserSettingsTab: (tab: UserSettingsTab) => update({ userSettings: tab }),
-    /** Picking a tab, even the current one, also closes Manage industries, any partner form, inbox edit and Change plan. */
-    setTab: (id: string) => update({ tab: id, manageIndustries: false, integration: '', inbox: '', changePlan: false }),
+    /** Picking a tab, even the current one, also closes Manage industries, any partner form, inbox edit, Change plan and Email sub-view. */
+    setTab: (id: string) => update({ tab: id, manageIndustries: false, integration: '', inbox: '', changePlan: false, emailSection: '', rule: '' }),
     setManageIndustries: (open: boolean) => update({ manageIndustries: open }),
     /** Opens a partner's form on the Integration tab; '' goes back to the tile grid. */
     setIntegration: (id: string) => update({ integration: id }),
     /** Opens an inbox's edit page from the Inboxes or Widget tab; '' goes back to the list. */
     setInbox: (id: string) => update({ inbox: id }),
     setChangePlan: (open: boolean) => update({ changePlan: open }),
+    /** Opens an Email settings section, closing any rule. */
+    setEmailSection: (section: EmailSection) => update({ emailSection: section, rule: '' }),
+    /** Opens a rule's form, or 'new'; '' goes back to the rule list. */
+    setEmailRule: (id: string) => update({ emailSection: 'auto-merge', rule: id }),
     openTicket: (id: string) => update({ ticket: id }),
   };
 }

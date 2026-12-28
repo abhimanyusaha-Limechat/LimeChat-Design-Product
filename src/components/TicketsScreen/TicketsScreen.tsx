@@ -5,6 +5,7 @@
  * changes. The details panel tab is the agent's, not the ticket's, so it survives the switch.
  */
 import { useCallback, useState } from 'react';
+import { Banner } from 'arceus';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { HelpdeskTicketsPage } from '../HelpdeskTicketsPage';
 import { TicketsSection } from '../TicketsSection';
@@ -13,9 +14,13 @@ import { TicketsBulkModifyModal } from '../TicketsBulkModifyModal';
 import { ConversationTopBar } from '../ConversationTopBar';
 import { MessageBubble, type ReactionData } from '../MessageBubble';
 import { TicketComposer, type TicketComposerMode } from '../TicketComposer';
-import { EmailMessage, EmailComposerBar, EmailForwardComposer, type EmailRecipientField } from '../EmailMessage';
-import { TicketDetailsPanel } from '../TicketDetailsPanel';
+import { EmailComposerBar, EmailForwardComposer, type EmailRecipientField } from '../EmailMessage';
+import { TicketDetailsPanel, type TicketDetailsSection } from '../TicketDetailsPanel';
 import { ConversationMessageRow, type MessageMenuAction } from './ConversationMessageRow';
+import { EmailThread } from './EmailThread';
+import { MergeTicketModal } from './MergeTicketModal';
+import { emailThread, isAgentOnly, isClosed, mainTicketOf, mergeCandidates, type Merges } from './mergedTickets';
+import { EMAIL_FLAGS, type EmailFlags } from '../../data/emailDemo';
 import { INBOX_NAMES } from '../../data/settingsDemo';
 import {
   CONVERSATIONS,
@@ -43,6 +48,10 @@ const DETAILS_TABS = ['Overview', 'Orders', 'Products', 'Cart'];
 const AGENT_OPTIONS = ['Unassigned', ...new Set(TICKETS.flatMap((t) => t.assignee ?? []))];
 const TEAM_OPTIONS = ['Marketing', 'Support', 'Sales'];
 
+/** The labels intake and auto-merge add, which the list shows so agents can spot them. */
+const LIST_LABELS = ['regulator', 'possible-duplicate'];
+const DEFAULT_TAGS = TICKET_DETAIL_SECTIONS.find((section) => section.id === 'conversation-tags')?.tags ?? [];
+
 type EmailAction = 'reply' | 'forward';
 type Recipients = Record<EmailRecipientField, string[]>;
 
@@ -51,6 +60,8 @@ interface TicketSession {
   composerMode: TicketComposerMode;
   draft: string;
   emailAction: EmailAction | null;
+  /** Part of the session so Back can't leave the merge dialog open on another ticket. */
+  mergeOpen: boolean;
   recipients: Record<EmailAction, Recipients>;
   resolveStatus: string;
   agent: string;
@@ -65,6 +76,7 @@ const freshSession = (ticket: TicketRowData): TicketSession => ({
   composerMode: 'reply',
   draft: '',
   emailAction: null,
+  mergeOpen: false,
   recipients: {
     reply: { to: [`${ticket.user.toLowerCase().replace(' ', '.')}@example.com`], cc: ['support@limechat.io'], bcc: [] },
     forward: { to: [], cc: ['info@mywebsite.com'], bcc: ['hello@samplemail.com'] },
@@ -83,7 +95,7 @@ const onMessageMenuAction = (action: MessageMenuAction, entry: ConversationEntry
   alert(`${action[0].toUpperCase()}${action.slice(1)} message: "${entry.text}"`);
 };
 
-export function TicketsScreen() {
+export function TicketsScreen({ flags = EMAIL_FLAGS }: { flags?: EmailFlags }) {
   const { ticketId, openTicket } = useAppNavigation();
   const ticket = TICKETS.find((t) => t.id === ticketId) ?? TICKETS[0];
 
@@ -97,6 +109,18 @@ export function TicketsScreen() {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [bulkModifyOpen, setBulkModifyOpen] = useState(false);
   const [detailsTab, setDetailsTab] = useState(DETAILS_TABS[0]);
+
+  // What agents changed on tickets, which outlives the Ticket session.
+  const [merges, setMerges] = useState<Merges>({});
+  const [editedTags, setEditedTags] = useState<Record<string, string[]>>({});
+  const tagsOf = (t: TicketRowData) => editedTags[t.id] ?? t.tags ?? DEFAULT_TAGS;
+  const badgesOf = (t: TicketRowData) => [
+    ...(isClosed(t, merges) ? [{ label: 'Closed', color: 'gray' as const }] : []),
+    ...(isAgentOnly(t, TICKETS, merges) ? [{ label: 'Agent only', color: 'red' as const }] : []),
+    ...tagsOf(t)
+      .filter((tag) => LIST_LABELS.includes(tag))
+      .map((label) => ({ label, color: 'yellow' as const })),
+  ];
 
   // Selection only ever covers what the search shows.
   const visible = TICKETS.filter((t) => ticketMatches(t, search));
@@ -134,6 +158,21 @@ export function TicketsScreen() {
   const isEmail = ticket.channel === 'email';
   const { emailAction } = session;
   const messages = CONVERSATIONS[ticket.id] ?? [];
+  const mainTicket = mainTicketOf(ticket, TICKETS, merges);
+  const ticketLink = (ticketNumber: string) => {
+    const linked = TICKETS.find((t) => t.ticketId === ticketNumber);
+    return linked && (() => openTicket(linked.id));
+  };
+  const detailSections: TicketDetailsSection[] = [
+    ...(ticket.receivedVia
+      ? [{ id: 'received-via', label: 'Received via', hideAdd: true, defaultOpen: true, items: ticket.receivedVia.map((title) => ({ title })) }]
+      : []),
+    ...TICKET_DETAIL_SECTIONS.map((section) =>
+      section.id === 'conversation-tags'
+        ? { ...section, tags: tagsOf(ticket), onTagsChange: (tags: string[]) => setEditedTags((all) => ({ ...all, [ticket.id]: tags })) }
+        : section,
+    ),
+  ];
 
   return (
     <>
@@ -183,6 +222,7 @@ export function TicketsScreen() {
                 message={t.message}
                 assignee={listTab === 'mine' ? undefined : t.assignee}
                 unreadCount={t.unreadCount}
+                badges={badgesOf(t)}
                 selected={ticket.id === t.id}
                 showCheckbox={selectMode}
                 checked={checkedIds.has(t.id)}
@@ -209,7 +249,9 @@ export function TicketsScreen() {
             channel={ticket.channel}
             isNew={ticket.isNew}
             phone={ticket.phone}
-            inboxName="Inbox name"
+            inboxName={ticket.inbox ?? 'Inbox name'}
+            closed={isClosed(ticket, merges)}
+            agentOnly={isAgentOnly(ticket, TICKETS, merges)}
             callAvailable={ticket.channel === 'whatsapp'}
             onCall={() => alert('Start voice call')}
             onResolve={() => alert('Resolve ticket')}
@@ -219,25 +261,18 @@ export function TicketsScreen() {
             onMuteTicket={() => alert('Mute ticket notifications')}
           />
         }
+        conversationBanner={
+          mainTicket && (
+            <Banner cta={{ label: 'View main ticket', onClick: () => openTicket(mainTicket.id) }}>
+              {`Merged into ticket #${mainTicket.ticketId}. The conversation continues there.`}
+            </Banner>
+          )
+        }
         conversation={
           isShowcase
             ? SHOWCASE_MESSAGES.map(({ id, ...msg }) => <MessageBubble key={id} {...msg} />)
             : isEmail
-              ? (EMAIL_THREADS[ticket.id] ?? []).map((email) => (
-                  <EmailMessage
-                    key={email.id}
-                    senderName={email.senderName}
-                    senderEmail={email.senderEmail}
-                    date={email.date}
-                    badgeLabel={email.badgeLabel}
-                    preview={email.preview}
-                    body={email.body}
-                    defaultExpanded={email.defaultExpanded}
-                    onReply={() => alert(`Reply to: ${email.senderName}`)}
-                    onReplyToAll={() => alert(`Reply to all: ${email.senderName}`)}
-                    onForward={() => alert(`Forward: ${email.senderName}`)}
-                  />
-                ))
+              ? <EmailThread key={ticket.id} items={emailThread(ticket, TICKETS, merges, EMAIL_THREADS)} ticketLink={ticketLink} />
               : undefined
         }
         // Ticket message threads can grow long, so this branch alone renders through
@@ -294,7 +329,8 @@ export function TicketsScreen() {
             />
           ) : (
             <EmailComposerBar
-              onMerge={() => alert('Merge ticket')}
+              onMerge={() => patch({ mergeOpen: true })}
+              mergeDisabled={isClosed(ticket, merges)}
               onNotes={() => alert('Open private notes')}
               onReply={() => patch({ emailAction: 'reply' })}
               onForward={() => patch({ emailAction: 'forward' })}
@@ -309,10 +345,23 @@ export function TicketsScreen() {
             ticketId={ticket.ticketId}
             agent={{ value: session.agent, options: AGENT_OPTIONS, onChange: (agent) => patch({ agent }) }}
             team={{ value: session.team, options: TEAM_OPTIONS, onChange: (team) => patch({ team }) }}
-            sections={TICKET_DETAIL_SECTIONS}
+            sections={detailSections}
           />
         }
       />
+
+      {session.mergeOpen && (
+        <MergeTicketModal
+          ticket={ticket}
+          candidates={mergeCandidates(ticket, TICKETS, merges, flags.autoMerge)}
+          acrossInboxes={flags.autoMerge}
+          onClose={() => patch({ mergeOpen: false })}
+          onMerge={(mainTicketId) => {
+            setMerges((all) => ({ ...all, [ticket.id]: mainTicketId }));
+            patch({ mergeOpen: false });
+          }}
+        />
+      )}
 
       <TicketsBulkModifyModal
         open={bulkModifyOpen}

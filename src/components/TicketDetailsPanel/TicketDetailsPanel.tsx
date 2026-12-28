@@ -169,6 +169,8 @@ export interface TicketDetailsSection {
   fields?: TicketDetailsField[];
   /** Removable chips, e.g. conversation/contact tags. */
   tags?: string[];
+  /** Makes `tags` controlled; without it the section keeps its own copy. */
+  onTagsChange?: (tags: string[]) => void;
   emptyText?: string;
   defaultOpen?: boolean;
   onAdd?: () => void;
@@ -400,9 +402,10 @@ function SectionField({ field }: { field: TicketDetailsField }) {
 }
 
 /** Removable chip list for conversation/contact tags. */
-function TagList({ tags: initialTags }: { tags: string[] }) {
-  const [tags, setTags] = useState(initialTags);
-  const removeTag = (tag: string) => setTags((prev) => prev.filter((t) => t !== tag));
+function TagList({ tags: initialTags, onChange }: { tags: string[]; onChange?: (tags: string[]) => void }) {
+  const [ownTags, setOwnTags] = useState(initialTags);
+  const tags = onChange ? initialTags : ownTags;
+  const removeTag = (tag: string) => (onChange ?? setOwnTags)(tags.filter((t) => t !== tag));
 
   if (tags.length === 0) return <p className="lc-tdp__empty">No tags added yet.</p>;
 
@@ -601,7 +604,7 @@ function Section({
               ))}
             </div>
           )}
-          {section.tags && <TagList tags={section.tags} />}
+          {section.tags && <TagList tags={section.tags} onChange={section.onTagsChange} />}
           {!(focused && section.focusedContent) && section.items && section.items.length > 0
             ? section.items.map((item, i) =>
                 item.duration != null ? (

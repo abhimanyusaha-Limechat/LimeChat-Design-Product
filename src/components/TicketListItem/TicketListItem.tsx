@@ -24,7 +24,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { TicketIcon, type TicketIconName } from './icons';
 import { ActionMenu } from '../Menu';
 import './TicketListItem.css';
-import { Avatar } from 'arceus';
+import { Avatar, Badge } from 'arceus';
 
 const MAX_AVATARS = 3;
 
@@ -58,6 +58,8 @@ export interface TicketListItemProps extends Omit<HTMLAttributes<HTMLDivElement>
   /** Assignee mention, shown in the secondary/teal accent color. */
   assignee?: string;
   unreadCount?: number;
+  /** Shown under the message, e.g. "Closed". */
+  badges?: { label: string; color: 'gray' | 'red' | 'yellow' }[];
   /** Highlights the row (open ticket) with a green left accent bar and no bottom border. */
   selected?: boolean;
   showCheckbox?: boolean;
@@ -111,6 +113,7 @@ export const TicketListItem = forwardRef<HTMLDivElement, TicketListItemProps>(fu
     message,
     assignee,
     unreadCount,
+    badges,
     selected = false,
     showCheckbox = true,
     checked = false,
@@ -211,6 +214,14 @@ export const TicketListItem = forwardRef<HTMLDivElement, TicketListItemProps>(fu
             )}
           </div>
         </div>
+
+        {badges && badges.length > 0 && (
+          <div className="lc-ticket-row__badges">
+            {badges.map(({ label, color }) => (
+              <Badge key={label} size="sm" variant="light" color={color} c={`${color}.9`}>{label}</Badge>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

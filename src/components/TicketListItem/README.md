@@ -45,6 +45,7 @@ border/background/selected state, so no extra list wrapper styling is needed.
 | `message`         | `string` — preview text                          | —           |
 | `assignee`        | `string` — teal mention after the message        | —           |
 | `unreadCount`     | `number` — green count badge                     | —           |
+| `badges`          | `{ label, color }[]` — under the message, e.g. "Closed" | —     |
 | `selected`        | `boolean` — green left accent bar, no bottom border | `false`  |
 | `showCheckbox`    | `boolean`                                        | `true`      |
 | `checked`         | `boolean`                                        | `false`     |

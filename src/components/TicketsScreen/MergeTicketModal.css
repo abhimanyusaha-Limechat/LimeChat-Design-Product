@@ -1,0 +1,58 @@
+.lc-merge__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.lc-merge__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  padding: 16px 0;
+  overflow-y: auto;
+}
+
+.lc-merge__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lc-merge__option:hover {
+  background: var(--mantine-color-gray-0);
+}
+.lc-merge__option:has(input:checked) {
+  border-color: var(--mantine-color-primary-6);
+  background: var(--mantine-color-primary-0);
+}
+.lc-merge__option input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mantine-color-primary-7);
+}
+
+.lc-merge__details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lc-merge__subject {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc-merge__meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mantine-color-light);
+}

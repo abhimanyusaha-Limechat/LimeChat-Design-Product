@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SidebarProduct } from '../Sidebar/presets';
+import type { EmailSection } from '../../hooks/navigationHash';
 import { SettingsScreen } from './SettingsScreen';
 import { SETTINGS_COPY, SETTINGS_TABS_BY_PRODUCT } from './settingsTabs';
 import { DEMO_INBOXES, INTEGRATION_CATEGORIES, INTEGRATION_FORMS } from '../../data/settingsDemo';
@@ -21,6 +22,8 @@ function Harness({
   const [integration, setIntegration] = useState('');
   const [inbox, setInbox] = useState('');
   const [changePlan, setChangePlan] = useState(false);
+  const [emailSection, setEmailSection] = useState<EmailSection>('intake');
+  const [emailRule, setEmailRule] = useState('');
   return (
     <SettingsScreen
       product={product}
@@ -29,16 +32,28 @@ function Harness({
       integration={integration}
       inbox={inbox}
       changePlan={changePlan}
+      emailSection={tab === 'email' ? emailSection : ''}
+      emailRule={emailRule}
       onTabChange={(id) => {
         setTab(id);
         setIntegration('');
         setInbox('');
         setChangePlan(false);
+        setEmailSection('intake');
+        setEmailRule('');
       }}
       onManageIndustriesChange={onManageIndustriesChange}
       onIntegrationChange={setIntegration}
       onInboxChange={setInbox}
       onChangePlanChange={setChangePlan}
+      onEmailSectionChange={(section) => {
+        setEmailSection(section);
+        setEmailRule('');
+      }}
+      onEmailRuleChange={(id) => {
+        setEmailSection('auto-merge');
+        setEmailRule(id);
+      }}
     />
   );
 }
@@ -366,5 +381,30 @@ describe('SettingsScreen inbox edit', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(SETTINGS_COPY.inboxes.title);
+  });
+});
+
+describe('Inbox priority on an inbox', () => {
+  const openInbox = async (type: string) => {
+    const user = userEvent.setup();
+    render(<Harness product="helpdesk" initialTab="inboxes" />);
+    const inbox = DEMO_INBOXES.find((i) => i.type === type)!;
+    const row = (await screen.findByText(inbox.name, {}, { timeout: 2000 })).closest<HTMLElement>('[role="row"]')!;
+    await user.click(within(row).getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(inbox.name);
+    return user;
+  };
+
+  it('shows on an email inbox and links to where it is set', async () => {
+    const user = await openInbox('email');
+    expect(screen.getByText(/Priority 1 of 4/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Manage in Settings/ }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Email');
+  });
+
+  it('is absent on other inboxes', async () => {
+    await openInbox('whatsapp');
+    expect(screen.queryByText(/Priority \d/)).toBeNull();
   });
 });
