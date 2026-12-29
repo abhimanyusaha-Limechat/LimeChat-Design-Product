@@ -63,7 +63,7 @@ export function pageOf({ product, selected, view, userSettings }: Screen): Page 
  */
 export function useAppNavigation() {
   const [screen, setScreen] = useState(() => parseHash(window.location.hash));
-  const { product, selected, tab, manageIndustries, integration, inbox, agent, task, team, rule, changePlan, state, report, ticket, flow, userSettings } = screen;
+  const { product, selected, tab, manageIndustries, integration, inbox, csatVariant, agent, task, team, rule, changePlan, state, report, ticket, flow, userSettings } = screen;
   const flowKind = flowKindOf(product, selected);
   const page = pageOf(screen);
 
@@ -101,6 +101,8 @@ export function useAppNavigation() {
     integration,
     /** The inbox being edited (from the Inboxes or Widget tab); '' when the list shows. */
     inbox,
+    /** The CSAT variant open on the inbox, by id or 'new'; '' when the inbox's tabs show. */
+    csatVariant,
     /** The agent being edited (from the Agents tab); '' when the list shows. */
     agent,
     /** The task being edited (from Automation → Tasks); '' when the list shows. */
@@ -132,12 +134,14 @@ export function useAppNavigation() {
     openUserSettings: (tab: UserSettingsTab) => update({ userSettings: tab }),
     setUserSettingsTab: (tab: UserSettingsTab) => update({ userSettings: tab }),
     /** Picking a tab, even the current one, also closes Manage industries, any partner form, inbox edit and Change plan, and goes back to the tab's first state. */
-    setTab: (id: string) => update({ tab: id, manageIndustries: false, integration: '', inbox: '', agent: '', task: '', team: '', rule: '', changePlan: false, report: '', state: '' }),
+    setTab: (id: string) => update({ tab: id, manageIndustries: false, integration: '', inbox: '', csatVariant: '', agent: '', task: '', team: '', rule: '', changePlan: false, report: '', state: '' }),
     setManageIndustries: (open: boolean) => update({ manageIndustries: open }),
     /** Opens a partner's form on the Integration tab; '' goes back to the tile grid. */
     setIntegration: (id: string) => update({ integration: id }),
     /** Opens an inbox's edit page from the Inboxes or Widget tab; '' goes back to the list. */
-    setInbox: (id: string) => update({ inbox: id }),
+    setInbox: (id: string) => update({ inbox: id, csatVariant: '' }),
+    /** Opens a CSAT variant's page on the open inbox, by id or 'new'; '' goes back to the inbox. */
+    setCsatVariant: (id: string) => update({ csatVariant: id }),
     /** Opens an agent's edit page from the Agents tab; '' goes back to the list. */
     setAgent: (id: string) => update({ agent: id }),
     /** Opens a task's edit page from Automation → Tasks; '' goes back to the list. */

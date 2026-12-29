@@ -33,6 +33,15 @@ export const VERSION_2: ScreenState = { id: 'v2', label: 'Version 2' };
  * produce opens with them already applied, so the controls show what led to it.
  */
 const SCREEN_STATES: Record<string, readonly ScreenState[]> = {
+  // Shown on an open inbox only: they change its CSAT tab's variants list.
+  'helpdesk/settings/inboxes': [
+    WITH_DATA,
+    { id: 'loading', label: 'CSAT variants loading' },
+    { id: 'error', label: 'CSAT variants failed to load' },
+    { id: 'view-only', label: 'CSAT variants view only' },
+    // A stress test for the layout, not something to show: left out of the built prototype.
+    ...(import.meta.env.DEV ? [{ id: 'worst', label: 'CSAT variants worst case' }] : []),
+  ],
   'helpdesk/analytics/tickets': [WITH_DATA, ZERO_STATE],
   'helpdesk/analytics/scheduled': [WITH_DATA, ZERO_STATE],
   'automation/tasks': [WITH_DATA, ZERO_STATE, NO_SEARCH_RESULTS, NO_FILTER_RESULTS],

@@ -5,7 +5,7 @@
  * State here lives only while the Screen is mounted, so leaving Settings resets it.
  * The search box resets on every tab switch.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDemoLoading } from '../../hooks/useDemoLoading';
 import { canMove, flattenTree, keyboardTarget, moveTag, type DropTarget } from './tagTree';
 import type { SidebarProduct } from '../Sidebar/presets';
@@ -25,7 +25,9 @@ import { TeamEdit } from './TeamEdit';
 import { CatalogTable } from '../CatalogTable';
 import { InboxChannelIcon, InboxesTable, type InboxRowData } from '../InboxesTable';
 import { WidgetCards, type WidgetKind, type WidgetStatus } from '../WidgetCards';
-import { InboxSettings, type InboxAgent, type InboxSettingsValues, type PopupSettings, type WhatsAppWidgetSettings, HeaderSwitch, WidgetEditorActions, WIDGET_EMBED_CODE } from '../InboxSettings';
+import { InboxSettings, type InboxAgent, type InboxSettingsValues, type PopupSettings, type WhatsAppWidgetSettings, HeaderSwitch, WidgetEditorActions, WIDGET_EMBED_CODE, CsatVariantPage, csatProblems, defaultLabels } from '../InboxSettings';
+import { demoCsatFields, demoCsatFormat, demoCsatVariants } from '../../data/csatDemo';
+import { WORST_CSAT_FIELDS, WORST_CSAT_VARIANTS } from '../../data/csatWorstCase';
 import { EventsTable } from '../EventsTable';
 import { OptOutUsersTable } from '../OptOutUsersTable';
 import { WebhooksTable } from '../WebhooksTable';
@@ -131,6 +133,9 @@ export interface SettingsScreenProps {
   onManageIndustriesChange: (next: boolean) => void;
   onIntegrationChange: (partnerId: string) => void;
   onInboxChange: (inboxId: string) => void;
+  /** The CSAT variant open on the inbox, by id or 'new'; '' when the inbox's tabs show. */
+  csatVariant?: string;
+  onCsatVariantChange?: (id: string) => void;
   onAgentChange: (agentId: string) => void;
   onTeamChange: (teamId: string) => void;
   onRuleChange: (ruleId: string) => void;
@@ -219,13 +224,21 @@ const inboxDefaults = (name: string): InboxSettingsValues => ({
   },
   csat: {
     enabled: true,
-    format: 'link',
+    format: demoCsatFormat(name),
     sendingType: 'automatic',
     ratingScale: '5',
     sendWhenAutoResolved: true,
     sendOutOfOffice: true,
     message: 'Hey, there! 👋 , please take a few moments to share feedback for conversation',
-    reminder: { enabled: true, delay: { days: 0, hours: 1, minutes: 0 }, message: '' },
+    reminder: {
+      enabled: true,
+      delay: { days: 0, hours: 1, minutes: 0 },
+      message: "We'd still love to hear how we did. Please rate your conversation.",
+    },
+    feedbackPrompt: 'We appreciate your rating. Could you please share more about your experience with our agent?',
+    thankYou: 'Thank you for your valuable feedback',
+    labels: { '2': defaultLabels('2'), '3': defaultLabels('3'), '5': defaultLabels('5') },
+    variants: demoCsatVariants(name),
   },
   // Demo: set up by an admin elsewhere, so the tab shows its "contact admin" hint.
   configuration: { callbackUrl: '' },
@@ -321,6 +334,8 @@ export function SettingsScreen({
   manageIndustries,
   integration: integrationId,
   inbox: inboxId,
+  csatVariant = '',
+  onCsatVariantChange = () => {},
   agent: agentId,
   team: teamId,
   rule: ruleId,
@@ -417,8 +432,33 @@ export function SettingsScreen({
     setNewWidget(null);
   };
   const editedInbox = inboxId ? [...DEMO_INBOXES, ...createdWidgets].find((row) => row.id === inboxId) : undefined;
-  const inboxValuesOf = (row: { id: string; name: string }) => inboxEdits[row.id] ?? inboxDefaults(row.name);
+  // The worst-case state keeps its own copy of an inbox, so stress data never mixes into the demo's.
+  const worstCase = screenState === 'worst';
+  const editKey = (id: string) => (worstCase ? `${id}:worst` : id);
+  const inboxValuesOf = (row: { id: string; name: string }) => {
+    const values = inboxEdits[editKey(row.id)];
+    if (values) return values;
+    const defaults = inboxDefaults(row.name);
+    return worstCase ? { ...defaults, csat: { ...defaults.csat, variants: WORST_CSAT_VARIANTS } } : defaults;
+  };
   const editedInboxValues = editedInbox && inboxValuesOf(editedInbox);
+  // The variant page last opened on an inbox: going back lands on the CSAT tab, at its row.
+  const [lastVariant, setLastVariant] = useState<{ inbox: string; id: string; saved: boolean }>();
+  useEffect(() => {
+    if (csatVariant) setLastVariant({ inbox: inboxId, id: csatVariant, saved: false });
+    else if (!inboxId) setLastVariant(undefined);
+  }, [csatVariant, inboxId]);
+  const returnedFrom = editedInbox && lastVariant?.inbox === editedInbox.id ? lastVariant : undefined;
+  const csatBlocked =
+    !!editedInbox && !!editedInboxValues && Object.keys(csatProblems(editedInboxValues.csat, editedInbox.type)).length > 0;
+  const csatFields = !editedInbox ? [] : worstCase ? WORST_CSAT_FIELDS : demoCsatFields(editedInbox.name);
+  const openedVariant = editedInboxValues?.csat.variants.find((v) => v.id === csatVariant);
+  // An id that isn't there (a reload drops new ones), a view-only user and a list that hasn't loaded see the inbox instead.
+  const variantOpen =
+    !!editedInbox &&
+    editedInbox.type !== 'email' &&
+    !['view-only', 'loading', 'error'].includes(screenState) &&
+    (csatVariant === 'new' || !!openedVariant);
   const visibleInboxes = DEMO_INBOXES.filter(
     (row) => row.id.includes(search.trim()) || row.name.toLowerCase().includes(query),
   );
@@ -875,6 +915,7 @@ export function SettingsScreen({
             {draftedTeam && (
               <HeaderSwitch label="Auto-assign" checked={draftedTeam.autoAssign} onChange={(autoAssign) => patchTeam({ autoAssign })} />
             )}
+            {csatBlocked && <span className="lc-inbs__error">Fix the errors on the CSAT tab</span>}
             <Button
               variant="filled"
               color="primary"
@@ -886,7 +927,8 @@ export function SettingsScreen({
                 (!!draftedTeam && (!teamDraftPatch || !draftedTeam.name.trim())) ||
                 (!!draftedRule && (!ruleDraftPatch || !draftedRule.name.trim() || !isRuleComplete(draftedRule))) ||
                 (!!draftedSla && (!slaDraftPatch || !draftedSla.name.trim() || !isSlaComplete(draftedSla))) ||
-                (!!draftedCanned && (!cannedDraftPatch || !draftedCanned.name.trim() || !isCannedComplete(draftedCanned)))
+                (!!draftedCanned && (!cannedDraftPatch || !draftedCanned.name.trim() || !isCannedComplete(draftedCanned))) ||
+                csatBlocked
               }
               onClick={editedAgent ? updateAgent : editedTeam ? updateTeam : editedListRow ? updatePolicy : fakeVerify}
             >
@@ -1147,8 +1189,17 @@ export function SettingsScreen({
             return id;
           }}
           values={editedInboxValues}
+          initialTab={returnedFrom ? 'csat' : undefined}
+          csatVariants={{
+            fields: csatFields,
+            state: screenState,
+            onOpen: onCsatVariantChange,
+            onRetry: () => onScreenStateChange('data'),
+            onGoToCustomFields: () => onTabChange('custom-fields'),
+            returnedFrom,
+          }}
           onChange={(patch) =>
-            setInboxEdits((prev) => ({ ...prev, [editedInbox.id]: { ...editedInboxValues, ...patch } }))
+            setInboxEdits((prev) => ({ ...prev, [editKey(editedInbox.id)]: { ...editedInboxValues, ...patch } }))
           }
         />
       ) : settingsTab === 'hd-integration' || settingsTab === 'integrations' ? (
@@ -1457,11 +1508,38 @@ export function SettingsScreen({
     </SettingsPage>
   );
 
+  const variantPage = variantOpen && editedInbox && editedInboxValues && (
+    <CsatVariantPage
+      key={`${inboxId}-${csatVariant}`}
+      inboxName={editedInbox.name}
+      channel={editedInbox.type}
+      csat={editedInboxValues.csat}
+      fields={csatFields}
+      variant={openedVariant}
+      draftKey={`${editKey(editedInbox.id)}/${csatVariant}`}
+      tabs={SETTINGS_TABS_BY_PRODUCT[product]}
+      onTabChange={onTabChange}
+      onBack={() => onCsatVariantChange('')}
+      onSave={(saved) => {
+        const { variants } = editedInboxValues.csat;
+        const next = variants.some((v) => v.id === saved.id)
+          ? variants.map((v) => (v.id === saved.id ? saved : v))
+          : [...variants, saved];
+        setInboxEdits((prev) => ({
+          ...prev,
+          [editKey(editedInbox.id)]: { ...editedInboxValues, csat: { ...editedInboxValues.csat, variants: next } },
+        }));
+        setLastVariant({ inbox: editedInbox.id, id: saved.id, saved: true });
+        onCsatVariantChange('');
+      }}
+    />
+  );
+
   return (
     <>
-      {page}
-      {/* A reviewer tool: on a tab with more than one state, it switches between them. */}
-      {screenStates.length > 1 && (
+      {variantPage || page}
+      {/* A reviewer tool: on a tab with more than one state, it switches between them. The inbox states only change an open inbox. */}
+      {screenStates.length > 1 && !(settingsTab === 'inboxes' && !editedInbox) && (
         <StateSwitcher states={screenStates} value={screenState} onChange={onScreenStateChange} />
       )}
     </>

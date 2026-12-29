@@ -21,6 +21,7 @@ import { BusinessHoursTab, type InboxBusinessHours } from './InboxBusinessHoursT
 import { ConfigurationTab, type InboxConfiguration } from './InboxConfigurationTab';
 import { CollaboratorsTab, type InboxAgent, type InboxCollaborators } from './InboxCollaboratorsTab';
 import { CsatTab, type InboxCsat } from './InboxCsatTab';
+import type { CsatVariantsProps } from './CsatVariantsSection';
 import { PopupMessageSection, type InboxPopupMessage } from './InboxPopupMessageSection';
 import { PrefilledMessageSection, type InboxPrefilledMessage } from './InboxPrefilledMessageSection';
 import { ShopifyPagesSection, type InboxShopifyPages } from './InboxShopifyPagesSection';
@@ -100,6 +101,10 @@ export interface InboxSettingsProps {
   agents: InboxAgent[];
   /** Creates a new account agent from the Collaborators tab; returns its id. */
   onCreateAgent: (agent: { name: string; email: string; role: string }) => string;
+  /** What the CSAT tab's variants list needs; the list is left out without it. */
+  csatVariants?: CsatVariantsProps;
+  /** The tab to open on, e.g. 'csat' when coming back from a variant's page. Defaults to 'general'. */
+  initialTab?: string;
   /** 'widget' is the Widget tab's editor: the same inbox, with the widget's own tabs. Defaults to 'inbox'. */
   variant?: 'inbox' | 'widget';
   /** Creating a widget from scratch: the widget editor's sections as a stepper with Back / Next instead of tabs. */
@@ -367,7 +372,7 @@ function GeneralTab({ type, detail, values, onChange, templates }: InboxSettings
 }
 
 export function InboxSettings(props: InboxSettingsProps) {
-  const [tab, setTab] = useState('general');
+  const [tab, setTab] = useState(props.initialTab ?? 'general');
   // The widget is WhatsApp's chat button for websites, so other channels don't get the tab.
   const isWidget = props.variant === 'widget';
   // A website widget inbox is configured through its pre chat form and widget rather than a channel connection.
@@ -433,7 +438,12 @@ export function InboxSettings(props: InboxSettingsProps) {
           ) : tab === 'configuration' ? (
             <ConfigurationTab value={props.values.configuration} />
           ) : tab === 'csat' ? (
-            <CsatTab value={props.values.csat} onChange={(csat) => props.onChange({ csat })} />
+            <CsatTab
+              value={props.values.csat}
+              channel={props.type}
+              variants={props.csatVariants}
+              onChange={(csat) => props.onChange({ csat })}
+            />
           ) : (
             <>
               <WhatsAppWidgetTab

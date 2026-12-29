@@ -707,6 +707,108 @@
   color: var(--v3-warning-red-medium);
 }
 
+.lc-inbs__input[aria-invalid='true'] {
+  border-color: var(--v3-warning-red-medium);
+}
+
+.lc-inbs__notes,
+.lc-inbs__default {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--lc-inbs-text-dimmed);
+  overflow-wrap: anywhere;
+}
+
+.lc-inbs__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lc-inbs__counter {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.lc-inbs__counter[data-over] {
+  color: var(--v3-warning-red-medium);
+}
+
+.lc-inbs__vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- CSAT variants --------------------------------------------------- */
+
+.lc-inbs__variants {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-inbs__variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.lc-inbs__variant + .lc-inbs__variant {
+  border-top: 1px solid var(--lc-inbs-divider);
+}
+
+.lc-inbs__variant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lc-inbs__variant-actions .lc-inbs__switch-track {
+  margin-right: 8px;
+}
+
+/* Long names wrap inside their own column, so the switch and buttons stay in reach. */
+.lc-inbs__variant > .lc-inbs__row-label {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lc-inbs__variant .lc-inbs__section-title-row {
+  flex-wrap: wrap;
+}
+
+.lc-inbs__tag {
+  padding: 2px 8px;
+  border: 1px solid var(--v3-warning-red-medium);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  /* Dark text: the red reads at about 2.5:1 on white, too faint for 11px. */
+  color: var(--v3-text-dark);
+}
+
+.lc-inbs__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 20px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--lc-inbs-text-dimmed);
+}
+
 /* --- WhatsApp widget ------------------------------------------------- */
 
 /* An uploaded file: thumbnail, name + kind, then its actions. */

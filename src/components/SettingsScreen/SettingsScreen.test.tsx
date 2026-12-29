@@ -21,6 +21,7 @@ function Harness({
   const [tab, setTab] = useState(initialTab);
   const [integration, setIntegration] = useState('');
   const [inbox, setInbox] = useState('');
+  const [csatVariant, setCsatVariant] = useState('');
   const [agent, setAgent] = useState('');
   const [team, setTeam] = useState('');
   const [rule, setRule] = useState('');
@@ -54,6 +55,8 @@ function Harness({
       onManageIndustriesChange={onManageIndustriesChange}
       onIntegrationChange={setIntegration}
       onInboxChange={setInbox}
+      csatVariant={csatVariant}
+      onCsatVariantChange={setCsatVariant}
       onAgentChange={setAgent}
       onTeamChange={setTeam}
       onRuleChange={setRule}
@@ -858,6 +861,30 @@ describe('Inbox details panel collaborators', () => {
 });
 
 describe('SettingsScreen inbox edit', () => {
+  it('adds a CSAT variant on its own page, comes back to the CSAT tab, and deletes it after asking', async () => {
+    const user = userEvent.setup();
+    const inbox = DEMO_INBOXES[1];
+    render(<Harness product="helpdesk" initialTab="inboxes" />);
+
+    await user.click(within(await rowOf(inbox.name)).getByRole('button', { name: `Edit ${inbox.name}` }));
+    await user.click(screen.getByRole('tab', { name: 'CSAT' }));
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('need attention');
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Bengali');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Custom field' }), 'Language');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Option' }), 'Bengali');
+    await user.click(screen.getByRole('button', { name: 'Copy default text to empty fields' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getByRole('tab', { name: 'CSAT' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Language = Bengali')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete Bengali' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Language = Bengali')).not.toBeInTheDocument();
+  });
+
   it("opens from a row's Edit action, keeps edits, and goes back to the list", async () => {
     const user = userEvent.setup();
     const inbox = DEMO_INBOXES[0];
@@ -950,8 +977,19 @@ describe('SettingsScreen inbox edit', () => {
     await user.click(screen.getByRole('tab', { name: 'CSAT' }));
     const csat = within(screen.getByRole('region', { name: 'Agent CSAT' }));
     expect(csat.getByRole('radio', { name: '5 stars' })).toBeChecked();
+    // The scale is locked while a variant is on.
+    expect(csat.getByRole('radio', { name: '3 stars' })).toBeDisabled();
+    await user.click(screen.getByRole('switch', { name: 'Send the Hindi variant' }));
+    await user.click(screen.getByRole('switch', { name: 'Send the Marathi variant' }));
     await user.click(csat.getByRole('radio', { name: '3 stars' }));
     expect(csat.getByRole('radio', { name: '3 stars' })).toBeChecked();
+    // Four days is past the longest reminder delay any channel takes.
+    const delayDays = within(screen.getByRole('region', { name: 'Enable CSAT reminder' })).getByRole('spinbutton', { name: 'Days' });
+    fireEvent.change(delayDays, { target: { value: '4' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Use 1 minute to');
+    expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled();
+    fireEvent.change(delayDays, { target: { value: '0' } });
+    expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled();
     await user.click(csat.getByRole('switch', { name: 'Agent CSAT' }));
     expect(csat.getByRole('radio', { name: 'Link-based' })).toBeDisabled();
     const csatReminder = within(screen.getByRole('region', { name: 'Enable CSAT reminder' }));

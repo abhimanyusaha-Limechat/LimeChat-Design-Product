@@ -39,9 +39,11 @@ export interface Heading {
   isNew?: boolean;
   /** An on/off switch at the heading's far right; its section's rows dim when off. */
   toggle?: { checked: boolean; onChange: (next: boolean) => void };
+  /** A button at the heading's far right. */
+  action?: ReactNode;
 }
 
-export function SectionHeading({ title, description, isNew, toggle }: Heading) {
+export function SectionHeading({ title, description, isNew, toggle, action }: Heading) {
   const titleId = useId();
   return (
     <div className="lc-inbs__section-heading">
@@ -52,6 +54,7 @@ export function SectionHeading({ title, description, isNew, toggle }: Heading) {
         </div>
         {description && <p className="lc-inbs__section-desc">{description}</p>}
       </div>
+      {action}
       {toggle && (
         <button
           type="button"
@@ -91,6 +94,7 @@ export function RadioRow<V extends string>({
   choices,
   value,
   off,
+  locked = false,
   onChange,
 }: {
   label: string;
@@ -98,6 +102,8 @@ export function RadioRow<V extends string>({
   choices: Choice<V>[];
   value: V;
   off: boolean;
+  /** Can't be changed for now, but stays at full strength so the description saying why is readable. */
+  locked?: boolean;
   onChange: (next: V) => void;
 }) {
   const name = useId();
@@ -110,7 +116,7 @@ export function RadioRow<V extends string>({
               type="radio"
               name={name}
               checked={value === c.value}
-              disabled={off}
+              disabled={off || locked}
               onChange={() => onChange(c.value)}
             />
             {c.label}
@@ -432,11 +438,14 @@ export function DurationSection<K extends string>({
   rows,
   values,
   onChange,
+  errors,
   children,
   ...heading
 }: Heading & {
   /** Extra rows under the duration rows, inside the same table. */
   children?: ReactNode;
+  /** Why a row's duration would be rejected. */
+  errors?: Partial<Record<K, string>>;
   rows: DurationRow<K>[];
   values: Record<K, InboxDuration>;
   onChange: (next: Record<K, InboxDuration>) => void;
@@ -451,6 +460,7 @@ export function DurationSection<K extends string>({
             <div className="lc-inbs__row-label">
               <span className="lc-inbs__label">{label}</span>
               <p className="lc-inbs__row-desc">{description}</p>
+              {errors?.[key] && !off && <p className="lc-inbs__error" role="alert">{errors[key]}</p>}
             </div>
             <div className="lc-inbs__duration" role="group" aria-label={label}>
               {FIELDS.map(({ name, label: fieldLabel, max }) => (
