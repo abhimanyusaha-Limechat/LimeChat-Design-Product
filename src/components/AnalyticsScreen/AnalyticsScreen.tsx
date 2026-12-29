@@ -205,7 +205,7 @@ export function AnalyticsScreen() {
           </Fragment>
         ))}
         {screenStates.length > 1 && (
-          <StateSwitcher className="lc-an__state-switcher" states={screenStates} value={screenState} onChange={setScreenState} />
+          <StateSwitcher states={screenStates} value={screenState} onChange={setScreenState} />
         )}
       </nav>
       <div className="lc-an__main" {...mainScroll}>

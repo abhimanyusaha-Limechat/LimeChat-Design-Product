@@ -232,3 +232,174 @@ describe('TicketComposer text formatting', () => {
     expect(screen.queryByRole('button', { name: 'Formatting options' })).toBeNull();
   });
 });
+
+describe('TicketComposer template categories', () => {
+  const CATEGORISED = [
+    { name: 'spf100', code: '09686', message: 'Sunscreen sale', category: 'Marketing' },
+    { name: 'spf100', code: '09684', message: 'Sunscreen sale, again', category: 'Marketing' },
+    { name: 'med_shipping', code: '09685', message: 'Your order has shipped', category: 'Utility' },
+  ];
+
+  function Categorised() {
+    const [value, setValue] = useState('');
+    const [mode, setMode] = useState<'reply' | 'note'>('reply');
+    return (
+      <TicketComposer
+        mode={mode}
+        onModeChange={(m) => setMode(m === 'note' ? 'note' : 'reply')}
+        value={value}
+        onChange={setValue}
+        templates={CATEGORISED}
+      />
+    );
+  }
+
+  const open = async () => {
+    const user = userEvent.setup();
+    render(<Categorised />);
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    return { user, box: screen.getByRole('textbox') };
+  };
+  const tab = (name: RegExp) => screen.getByRole('tab', { name });
+
+  it('filters by tab, and reopens on All', async () => {
+    const { user } = await open();
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await user.click(tab(/^Utility/));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option')).toHaveTextContent('med_shipping');
+
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    expect(tab(/^All/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('counts what the typed search matches, and offers a way back from an empty tab', async () => {
+    const { user, box } = await open();
+    await user.click(tab(/^Utility/));
+    await user.type(box, 'spf');
+    expect(tab(/^Marketing/)).toHaveTextContent('2');
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(screen.getByText(/No utility templates found/)).toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+    expect(box).toHaveValue('spf'); // no new line in the search text
+
+    await user.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(box).toHaveFocus();
+  });
+
+  it('switches tabs with left and right only while the box is empty', async () => {
+    const { user, box } = await open();
+    await user.keyboard('{ArrowLeft}');
+    expect(tab(/^Authentication/)).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('No authentication templates found.', { exact: false })).toBeInTheDocument();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(tab(/^Marketing/)).toHaveAttribute('aria-selected', 'true');
+    await user.type(box, 's{ArrowRight}');
+    expect(tab(/^Marketing/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('filters by a typed "in:" or tab name, searching whatever follows', async () => {
+    const { user, box } = await open();
+    const selected = (name: RegExp) => expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+    const type = async (text: string) => {
+      await user.clear(box);
+      await user.type(box, text);
+    };
+
+    await type('in:');
+    expect(screen.getAllByRole('option')).toHaveLength(3); // nothing named yet
+    await type('in:u');
+    selected(/^Utility/);
+    await type('IN:Marketing spf');
+    selected(/^Marketing/);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    await type('utility med');
+    selected(/^Utility/);
+    expect(screen.getByRole('option')).toHaveTextContent('med_shipping');
+    await type('med');
+    selected(/^All/); // deleting the filter undoes it
+    await type('in:xyz');
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+
+  it('drops a typed filter when another tab is clicked', async () => {
+    const { user, box } = await open();
+    await user.type(box, 'in:utility spf');
+    await user.click(tab(/^Marketing/));
+    expect(box).toHaveValue('spf');
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('never sends the search text', async () => {
+    const { user, box } = await open();
+    await user.type(box, 'spf');
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeEnabled();
+  });
+
+  it('closes the drawer on Escape from a tab, and on switching to a private note', async () => {
+    const { user, box } = await open();
+    await user.click(tab(/^Utility/));
+    tab(/^Utility/).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(box).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('tab', { name: /note/i }));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('TicketComposer template drawer edge cases', () => {
+  it('adds both the picture and the text of an image template, or neither when files are full', async () => {
+    const user = userEvent.setup();
+    function ImageTemplate() {
+      const [value, setValue] = useState('');
+      const templates = [{ name: 'sale', message: 'Flat 40% off', attachment: 'sale.png' }];
+      return <TicketComposer value={value} onChange={setValue} templates={templates} />;
+    }
+    const { container } = render(<ImageTemplate />);
+    const box = screen.getByRole('textbox');
+    const pick = async () => {
+      await user.click(screen.getByRole('button', { name: 'Templates' }));
+      await user.keyboard('{Enter}');
+    };
+
+    await pick();
+    expect(box).toHaveValue('Flat 40% off');
+    expect(screen.getByRole('button', { name: 'Remove sale.png' })).toBeInTheDocument();
+
+    const files = [1, 2, 3, 4].map((n) => new File(['x'], `${n}.pdf`));
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files } });
+    await pick();
+    expect(box).toHaveValue(''); // the text was not taken without its picture
+    expect(screen.getByRole('listbox', { name: 'Templates' })).toBeInTheDocument();
+    expect(screen.getByText('5 files can be added as attachments')).toBeInTheDocument();
+  });
+
+  it('keeps the keyboard in the message box after a click on blank drawer space', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('tablist', { name: 'Template category' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('matches categories whatever their capitals, and says when there are no templates at all', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <TicketComposer value="" onChange={() => {}} templates={[{ name: 'a', message: 'A', category: 'UTILITY' }]} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('tab', { name: /^Utility/ }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+
+    rerender(<TicketComposer value="" onChange={() => {}} templates={[]} />);
+    expect(screen.getByText('No approved templates yet')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Utility/ })).toBeNull();
+  });
+});

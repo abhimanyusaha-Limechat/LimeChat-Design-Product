@@ -78,9 +78,7 @@ export function TasksScreen() {
         onStatusChange={(row, active) => setStatuses((prev) => ({ ...prev, [row.id]: active ? 'active' : 'disabled' }))}
       />
       {screenStates.length > 1 && (
-        <div className="lc-tk__state-switcher">
-          <StateSwitcher states={screenStates} value={screenState} onChange={setScreenState} />
-        </div>
+        <StateSwitcher states={screenStates} value={screenState} onChange={setScreenState} />
       )}
     </>
   );

@@ -780,17 +780,11 @@ export function SettingsScreen({
             : undefined;
   const rowSelectable = product === 'helpdesk' && !reorderingSla;
 
-  return (
+  const page = (
     <SettingsPage
       tabs={SETTINGS_TABS_BY_PRODUCT[product]}
       activeTab={settingsTab}
       onTabChange={onTabChange}
-      // A reviewer tool: on a tab with more than one state, it switches between them.
-      tabListFooter={
-        screenStates.length > 1 ? (
-          <StateSwitcher states={screenStates} value={screenState} onChange={onScreenStateChange} />
-        ) : undefined
-      }
       title={
         creatingWidget
           ? 'Create a widget'
@@ -1461,5 +1455,15 @@ export function SettingsScreen({
         </div>
       ) : undefined}
     </SettingsPage>
+  );
+
+  return (
+    <>
+      {page}
+      {/* A reviewer tool: on a tab with more than one state, it switches between them. */}
+      {screenStates.length > 1 && (
+        <StateSwitcher states={screenStates} value={screenState} onChange={onScreenStateChange} />
+      )}
+    </>
   );
 }

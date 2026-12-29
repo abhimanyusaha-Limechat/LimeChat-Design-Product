@@ -13,6 +13,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../Button';
 import { Modal } from '../Modal';
+import { SegmentedTabs } from '../SegmentedTabs';
 import type { TicketChannel } from '../TicketListItem';
 import { AttachmentTiles } from './AttachmentTiles';
 import { AiImproveToolbar, type AiImproveStyle } from './AiImproveToolbar';
@@ -21,6 +22,7 @@ import { MODE_CONFIG, ModeTabs, type TicketComposerMode } from './ModeTabs';
 import { useFileDrop } from './useFileDrop';
 import { useTextHistory } from './useTextHistory';
 import { applyFormat, supportsFormatting, type TextFormat } from './textFormat';
+import { TEMPLATE_FILTERS, inCategory, parseSearch, stepFilter, type TemplateFilter } from './templateCategories';
 import { CannedResponsesDrawer, type CannedResponseOption } from './CannedResponsesDrawer';
 import { iconProps } from '../iconProps';
 import { Icon, CloseIcon } from '../icons';
@@ -99,6 +101,7 @@ export function TicketComposer({
   const [drawer, setDrawer] = useState<'canned' | 'templates' | null>(null);
   const drawerOpen = drawer !== null;
   const [activeIndex, setActiveIndex] = useState(0);
+  const [category, setCategory] = useState<TemplateFilter>('All');
   // The formatting and AI rows are exclusive: opening one closes the other.
   const [openRow, setOpenRow] = useState<'format' | 'ai' | null>(null);
   const formatOpen = openRow === 'format';
@@ -121,15 +124,19 @@ export function TicketComposer({
       box.setSelectionRange(next.selectionStart, next.selectionEnd);
     });
   };
-  const query =
-    drawer === 'templates'
-      ? value.trim().toLowerCase()
-      : SLASH_COMMAND.test(value)
-        ? value.slice(1).toLowerCase().replace(/[-_]/g, ' ')
-        : '';
-  const shown = (drawer === 'templates' ? templates : cannedResponses).filter(
+  const search = drawer === 'templates' ? parseSearch(value.trimStart()) : null;
+  const query = search
+    ? search.rest.trim().toLowerCase()
+    : SLASH_COMMAND.test(value)
+      ? value.slice(1).toLowerCase().replace(/[-_]/g, ' ')
+      : '';
+  // A typed filter ("in:utility") wins over the tab picked before it.
+  const activeCategory = search?.filter ?? category;
+  const matches = (drawer === 'templates' ? templates : cannedResponses).filter(
     (r) => r.name.toLowerCase().includes(query) || r.code?.includes(query),
   );
+  // The category tab narrows the templates on top of whatever is typed; its counts follow the search.
+  const shown = drawer === 'templates' ? inCategory(matches, activeCategory) : matches;
   const active = Math.min(activeIndex, shown.length - 1);
 
   const closeDrawer = () => setDrawer(null);
@@ -142,8 +149,19 @@ export function TicketComposer({
       onChange(start);
     }
     setDrawer(kind);
+    setCategory('All');
     setActiveIndex(0);
     textareaRef.current?.focus();
+  };
+
+  const changeCategory = (next: TemplateFilter) => {
+    setCategory(next);
+    setActiveIndex(0);
+    // Picking a tab drops a typed filter, which would otherwise override it.
+    if (search && search.rest !== value.trimStart()) {
+      history.record(false);
+      onChange(search.rest);
+    }
   };
 
   const handleChange = (next: string) => {
@@ -161,12 +179,18 @@ export function TicketComposer({
   };
 
   const pickCanned = (option: CannedResponseOption) => {
+    const isTemplate = drawer === 'templates';
+    // A template's picture and text are one message: if the picture won't fit, take neither.
+    if (isTemplate && option.attachment && attachments.length >= MAX_ATTACHMENTS) {
+      setLimitNotice((n) => n + 1);
+      return;
+    }
     history.record(false);
     // ponytail: the demo has no picture data, so the image is an empty file carrying only its name.
-    if (option.attachment) {
-      addFiles([new File([], option.attachment)]);
-      if (drawer === 'templates' || SLASH_COMMAND.test(value)) onChange(''); // drop the search text that found it
-    } else onChange(option.message);
+    if (option.attachment) addFiles([new File([], option.attachment)]);
+    // An image canned response is the picture alone, so only the search text that found it is dropped.
+    if (!option.attachment || isTemplate) onChange(option.message);
+    else if (SLASH_COMMAND.test(value)) onChange('');
     closeDrawer();
     textareaRef.current?.focus();
   };
@@ -178,16 +202,19 @@ export function TicketComposer({
       else history.undo();
       return;
     }
-    if (!drawerOpen) return;
-    if (e.key === 'Escape') {
+    // Enter and the arrows belong to the input method while it is composing a word.
+    if (!drawerOpen || e.nativeEvent.isComposing) return;
+    // Left and right only switch tabs while there is no text for the caret to move through.
+    const plainKey = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+    if (drawer === 'templates' && value === '' && plainKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
-      closeDrawer();
+      changeCategory(stepFilter(activeCategory, e.key === 'ArrowRight' ? 1 : -1));
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (shown.length > 0) setActiveIndex((active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length);
-    } else if (e.key === 'Enter' && shown[active]) {
-      e.preventDefault();
-      pickCanned(shown[active]);
+    } else if (e.key === 'Enter' && (shown[active] || drawer === 'templates')) {
+      e.preventDefault(); // with no match, a new line would only be added to the search text
+      if (shown[active]) pickCanned(shown[active]);
     }
   };
 
@@ -243,6 +270,13 @@ export function TicketComposer({
       className="lc-ticket-composer"
       data-mode={mode}
       data-focused={focused || undefined}
+      onKeyDown={(e) => {
+        // Escape closes the drawer, from the textarea or from any control inside.
+        if (e.key !== 'Escape' || !drawerOpen || e.defaultPrevented) return;
+        e.preventDefault();
+        closeDrawer();
+        textareaRef.current?.focus();
+      }}
       {...dropHandlers}
     >
       {dragging && (
@@ -271,6 +305,46 @@ export function TicketComposer({
           activeIndex={active}
           onActiveChange={setActiveIndex}
           onPick={pickCanned}
+          listKey={activeCategory}
+          header={
+            drawer === 'templates' && templates.length > 0 ? (
+              <div className="lc-ticket-composer__category-bar">
+                <SegmentedTabs
+                  ariaLabel="Template category"
+                  className="lc-ticket-composer__categories"
+                  tabs={TEMPLATE_FILTERS.map((id) => ({ id, label: id, badge: inCategory(matches, id).length }))}
+                  value={activeCategory}
+                  onChange={changeCategory}
+                />
+                <span className="lc-ticket-composer__shortcut-hint">
+                  Type <kbd>in:utility</kbd> to filter
+                </span>
+                <span className="lc-ticket-composer__sr-only" aria-live="polite">
+                  {activeCategory}: {shown.length} {shown.length === 1 ? 'template' : 'templates'}
+                </span>
+              </div>
+            ) : undefined
+          }
+          emptyMessage={
+            // Only when another tab has a match: otherwise "All" would be just as empty.
+            drawer === 'templates' && activeCategory !== 'All' && matches.length > 0 ? (
+              <>
+                No {activeCategory.toLowerCase()} templates found.{' '}
+                <button
+                  type="button"
+                  className="lc-ticket-composer__show-all"
+                  onClick={() => {
+                    changeCategory('All');
+                    textareaRef.current?.focus();
+                  }}
+                >
+                  Show all
+                </button>
+              </>
+            ) : drawer === 'templates' && templates.length === 0 ? (
+              'No approved templates yet'
+            ) : undefined
+          }
         />
       )}
 
@@ -323,7 +397,14 @@ export function TicketComposer({
 
       <div className="lc-ticket-composer__options">
         <div className="lc-ticket-composer__start">
-          <ModeTabs mode={mode} onModeChange={onModeChange} size={tabSize} />
+          <ModeTabs
+            mode={mode}
+            onModeChange={(next) => {
+              closeDrawer(); // templates can't go into a private note
+              onModeChange?.(next);
+            }}
+            size={tabSize}
+          />
           {canFormat && (
             // Aa and its options share one pill, so the options read as the Aa button unfolding.
             <div className="lc-ticket-composer__format-group" data-open={formatOpen || undefined}>
@@ -410,7 +491,8 @@ export function TicketComposer({
             </button>
           </div>
 
-          <Button variant="filled" color={isNote ? 'yellow' : 'primary'} size="sm" onClick={handleSend}>
+          {/* While a drawer is open the box holds search text, which must not be sent. */}
+          <Button variant="filled" color={isNote ? 'yellow' : 'primary'} size="sm" disabled={drawerOpen} onClick={handleSend}>
             {isNote ? 'Save' : 'Reply'}
           </Button>
         </div>

@@ -7,9 +7,13 @@
   --lc-state-switcher-surface: #0f1419; /* Inspect mode's --lc-inspector-surface */
   --lc-state-switcher-dim: rgb(255 255 255 / 65%);
 
-  position: relative;
+  /* Every Screen shows it in the same place: top centre, clear of the edge. */
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
   display: inline-flex;
-  min-width: 0;
   max-width: 100%;
   border-radius: 999px;
   background: var(--lc-state-switcher-surface);
