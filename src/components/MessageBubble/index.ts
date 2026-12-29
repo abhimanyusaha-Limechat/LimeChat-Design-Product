@@ -12,3 +12,4 @@ export type {
   LocationData,
   NoteData,
 } from './MessageBubble';
+export type { MessageCard, CardButton, CardLayout } from './CardCarousel';

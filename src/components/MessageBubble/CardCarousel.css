@@ -1,0 +1,171 @@
+/* Cards under a bot message. Colour tokens come from `.lc-message-bubble`. */
+.lc-card-carousel {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+.lc-card-carousel__track {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  /* The extra space underneath keeps the scrollbar off the cards. */
+  padding: 2px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 2px;
+  /* Same as the tables: the thumb only shows while scrolling. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.lc-card-carousel__track[data-scrolling='true'] {
+  scrollbar-color: var(--v3-grey-400) transparent;
+}
+.lc-card-carousel__track::-webkit-scrollbar {
+  height: 8px;
+}
+.lc-card-carousel__track::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+.lc-card-carousel__track[data-scrolling='true']::-webkit-scrollbar-thumb {
+  background: var(--v3-grey-400);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-card-carousel__track {
+    scroll-behavior: smooth;
+  }
+}
+.lc-card-carousel__track:focus-visible {
+  outline: 2px solid var(--v3-green-primary-600);
+}
+.lc-card-carousel[data-layout='stack'] .lc-card-carousel__track {
+  flex-direction: column;
+}
+
+.lc-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 220px;
+  overflow: hidden;
+  border-radius: var(--lc-bubble-radius);
+  background: var(--lc-bubble-agent-bg);
+  box-shadow: var(--lc-bubble-shadow);
+  scroll-snap-align: start;
+}
+
+.lc-card__media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.7;
+  object-fit: cover;
+  background: var(--v3-white);
+}
+.lc-card__media--missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--lc-text-dimmed);
+}
+.lc-card__media--missing svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Takes the spare height, so buttons line up across cards of different text length. */
+.lc-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--lc-text-title);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lc-card__title,
+.lc-card__text {
+  margin: 0;
+}
+.lc-card__title {
+  font-weight: 700;
+}
+
+.lc-card__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 14px;
+  color: var(--lc-text-title);
+  text-decoration: none;
+}
+.lc-card__button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.lc-card__button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.lc-card__button {
+  color: #1f6f94;
+}
+a.lc-card__button:hover {
+  background: var(--lc-bubble-agent-card-bg);
+}
+a.lc-card__button:focus-visible {
+  outline: 2px solid var(--v3-green-primary-600);
+  outline-offset: -2px;
+}
+
+.lc-card-carousel__arrow {
+  /* Centred on the cards, so lifted by half of what sits under them (padding and scrollbar). */
+  position: absolute;
+  top: calc(50% - 8px);
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--v3-grey-300);
+  border-radius: 999px;
+  background: var(--v3-white);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  color: var(--lc-text-title);
+  cursor: pointer;
+}
+.lc-card-carousel__arrow[data-direction='previous'] {
+  left: -6px;
+}
+.lc-card-carousel__arrow[data-direction='next'] {
+  right: -6px;
+}
+/* Nothing further that way: out of sight, but it keeps keyboard focus if it has it. */
+.lc-card-carousel__arrow[aria-disabled='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.lc-card-carousel__arrow[aria-disabled='true']:focus-visible {
+  opacity: 0.4;
+}
+.lc-card-carousel__arrow svg {
+  width: 20px;
+  height: 20px;
+}
