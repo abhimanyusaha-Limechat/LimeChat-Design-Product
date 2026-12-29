@@ -348,3 +348,22 @@
     gap: 8px;
   }
 }
+
+/* Under a Bot CSAT configuration's name and assignment, as wide as that card. */
+.lc-inbs + .lc-csat {
+  max-width: 65%;
+  margin-top: 24px;
+}
+
+/* The line naming bots with their own configuration fills this page's column. */
+.lc-csat > .lc-inbs {
+  max-width: none;
+  margin-bottom: 12px;
+}
+
+.lc-csat__error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--v3-warning-red-medium);
+}

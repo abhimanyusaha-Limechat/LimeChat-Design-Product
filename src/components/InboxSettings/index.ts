@@ -7,13 +7,17 @@ export type {
   InternalDurationKey,
   InboxDurationField,
 } from './InboxSettings';
-export { RadioRow, Row, SectionHeading } from './InboxSettingsSections';
+export { DurationSection, RadioRow, Row, SectionHeading } from './InboxSettingsSections';
+export { REMINDER_DELAY, SCALES, SendingRows, reminderDelayError, type CsatSending } from './InboxCsatTab';
 export type { InboxBusinessHours, BusinessHoursDay, BusinessHoursSlot } from './InboxBusinessHoursTab';
 export type { InboxConfiguration } from './InboxConfigurationTab';
 export type { InboxAgent, InboxCollaborators } from './InboxCollaboratorsTab';
 export { csatProblems, type InboxCsat } from './InboxCsatTab';
 export { CsatVariantPage } from './CsatVariantPage';
-export { defaultLabels } from './csatVariants';
+export { CsatVariantsSection } from './CsatVariantsSection';
+export { CsatContentSections, FieldNotes } from './CsatContentRows';
+export { useUnsavedDraft } from './useUnsavedDraft';
+export { defaultLabels, upsert } from './csatVariants';
 export type { OptInOut, WaitingReminder, WaitingReminders } from './InboxSettingsSections';
 export type { InboxWhatsAppWidget, WhatsAppWidgetSettings, WidgetDevice } from './InboxWhatsAppWidgetTab';
 export type { InboxPopupMessage, PopupSettings } from './InboxPopupMessageSection';

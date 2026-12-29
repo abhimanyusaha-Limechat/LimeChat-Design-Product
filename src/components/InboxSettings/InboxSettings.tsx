@@ -20,7 +20,7 @@ import { Stepper } from '../Stepper';
 import { BusinessHoursTab, type InboxBusinessHours } from './InboxBusinessHoursTab';
 import { ConfigurationTab, type InboxConfiguration } from './InboxConfigurationTab';
 import { CollaboratorsTab, type InboxAgent, type InboxCollaborators } from './InboxCollaboratorsTab';
-import { CsatTab, type InboxCsat } from './InboxCsatTab';
+import { CsatTab, type InboxCsat, type SharedSurvey } from './InboxCsatTab';
 import type { CsatVariantsProps } from './CsatVariantsSection';
 import { PopupMessageSection, type InboxPopupMessage } from './InboxPopupMessageSection';
 import { PrefilledMessageSection, type InboxPrefilledMessage } from './InboxPrefilledMessageSection';
@@ -103,6 +103,8 @@ export interface InboxSettingsProps {
   onCreateAgent: (agent: { name: string; email: string; role: string }) => string;
   /** What the CSAT tab's variants list needs; the list is left out without it. */
   csatVariants?: CsatVariantsProps;
+  /** The CSAT configuration assigned to this inbox, if any. */
+  sharedSurvey?: SharedSurvey;
   /** The tab to open on, e.g. 'csat' when coming back from a variant's page. Defaults to 'general'. */
   initialTab?: string;
   /** 'widget' is the Widget tab's editor: the same inbox, with the widget's own tabs. Defaults to 'inbox'. */
@@ -442,6 +444,7 @@ export function InboxSettings(props: InboxSettingsProps) {
               value={props.values.csat}
               channel={props.type}
               variants={props.csatVariants}
+              sharedSurvey={props.sharedSurvey}
               onChange={(csat) => props.onChange({ csat })}
             />
           ) : (

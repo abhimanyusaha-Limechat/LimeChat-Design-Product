@@ -5,7 +5,7 @@
  * State here lives only while the Screen is mounted, so leaving Settings resets it.
  * The search box resets on every tab switch.
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useDemoLoading } from '../../hooks/useDemoLoading';
 import { canMove, flattenTree, keyboardTarget, moveTag, type DropTarget } from './tagTree';
 import type { SidebarProduct } from '../Sidebar/presets';
@@ -25,9 +25,31 @@ import { TeamEdit } from './TeamEdit';
 import { CatalogTable } from '../CatalogTable';
 import { InboxChannelIcon, InboxesTable, type InboxRowData } from '../InboxesTable';
 import { WidgetCards, type WidgetKind, type WidgetStatus } from '../WidgetCards';
-import { InboxSettings, type InboxAgent, type InboxSettingsValues, type PopupSettings, type WhatsAppWidgetSettings, HeaderSwitch, WidgetEditorActions, WIDGET_EMBED_CODE, CsatVariantPage, csatProblems, defaultLabels } from '../InboxSettings';
+import { InboxSettings, type InboxAgent, type InboxSettingsValues, type PopupSettings, type WhatsAppWidgetSettings, HeaderSwitch, WidgetEditorActions, WIDGET_EMBED_CODE, CsatVariantPage, csatProblems, defaultLabels, upsert } from '../InboxSettings';
 import { demoCsatFields, demoCsatFormat, demoCsatVariants } from '../../data/csatDemo';
-import { WORST_CSAT_FIELDS, WORST_CSAT_VARIANTS } from '../../data/csatWorstCase';
+import { DEMO_BOT_SURVEY, DEMO_CSAT_CONFIGS } from '../../data/csatConfigsDemo';
+import {
+  CsatConfigList,
+  CsatConfigPage,
+  NewCsatConfigModal,
+  assignedTargets,
+  cloneConfig,
+  configFor,
+  newConfigId,
+  newConfigType,
+  saveConfig,
+  toTargets,
+  type CsatConfig,
+  type CsatTargets,
+} from '../CsatConfigs';
+import {
+  WORST_CSAT_AGENTS,
+  WORST_CSAT_BOTS,
+  WORST_CSAT_CONFIGS,
+  WORST_CSAT_FIELDS,
+  WORST_CSAT_INBOXES,
+  WORST_CSAT_VARIANTS,
+} from '../../data/csatWorstCase';
 import { EventsTable } from '../EventsTable';
 import { OptOutUsersTable } from '../OptOutUsersTable';
 import { WebhooksTable } from '../WebhooksTable';
@@ -57,6 +79,7 @@ import {
   AGENT_INBOXES,
   BOT_TEMPLATE_INDUSTRIES,
   CUSTOM_FIELD_TYPES,
+  BOT_NAMES,
   DEMO_AGENTS,
   CURRENT_PLAN_TIER,
   DEMO_BILLING_PLAN,
@@ -136,6 +159,10 @@ export interface SettingsScreenProps {
   /** The CSAT variant open on the inbox, by id or 'new'; '' when the inbox's tabs show. */
   csatVariant?: string;
   onCsatVariantChange?: (id: string) => void;
+  /** The CSAT configuration open, by id or 'new-<type>'; '' when the list shows. */
+  csatConfig?: string;
+  /** Opens a configuration (or '' for the list), from whichever Settings tab is showing. */
+  onCsatConfigChange?: (id: string) => void;
   onAgentChange: (agentId: string) => void;
   onTeamChange: (teamId: string) => void;
   onRuleChange: (ruleId: string) => void;
@@ -314,20 +341,6 @@ const INBOX_AGENTS: InboxAgent[] = DEMO_COLLABORATORS.map((c) => ({
 
 const REMINDER_TEMPLATES = DEMO_TEMPLATES.map((t) => ({ value: t.id, label: t.name }));
 
-const BOT_NAMES = [
-  'Sales Bot',
-  'FAQ',
-  'Order Tracking Assistant',
-  'Billing Helper',
-  'Onboarding Concierge',
-  'VIP Support',
-  'Lead Qualifier',
-  'Appointment Scheduler',
-  'Feedback Bot',
-  'Returns & Refunds Assistant',
-  'Multilingual Support Bot',
-];
-
 export function SettingsScreen({
   product,
   settingsTab,
@@ -336,6 +349,8 @@ export function SettingsScreen({
   inbox: inboxId,
   csatVariant = '',
   onCsatVariantChange = () => {},
+  csatConfig = '',
+  onCsatConfigChange = () => {},
   agent: agentId,
   team: teamId,
   rule: ruleId,
@@ -623,25 +638,10 @@ export function SettingsScreen({
   const [assignOfflineIds, setAssignOfflineIds] = useState<string[]>([]);
 
   const [csatEnabled, setCsatEnabled] = useState(true);
-  const [csatFlows, setCsatFlows] = useState<Record<CsatFlowKey, boolean>>({
-    showProducts: false,
-    faq: true,
-    gptProductSearch: true,
-    myCaptain: false,
-    voucher: true,
-    cancelOrder: true,
-    trackOrder: true,
-    gptQna: true,
-    returnOrder: false,
-    addressChange: false,
-    returnRefund: true,
-    checkout: true,
-    gptAgenticQna: false,
-    exchangeOrder: false,
-  });
-  const [csatRatingScale, setCsatRatingScale] = useState<CsatRatingScale>('5');
-  const [csatDelay, setCsatDelay] = useState<CsatTimeDelay>({ hours: 0, minutes: 0, seconds: 15 });
-  const [csatReminderDelay, setCsatReminderDelay] = useState<CsatTimeDelay>({ hours: 0, minutes: 0, seconds: 20 });
+  const [csatFlows, setCsatFlows] = useState<Record<CsatFlowKey, boolean>>(DEMO_BOT_SURVEY.flows);
+  const [csatRatingScale, setCsatRatingScale] = useState<CsatRatingScale>(DEMO_BOT_SURVEY.ratingScale);
+  const [csatDelay, setCsatDelay] = useState<CsatTimeDelay>(DEMO_BOT_SURVEY.csatDelay);
+  const [csatReminderDelay, setCsatReminderDelay] = useState<CsatTimeDelay>(DEMO_BOT_SURVEY.reminderDelay);
 
   const whatsappWidgets = [...visibleInboxes.filter((row) => row.type === 'whatsapp'), ...createdWidgets];
   // ponytail: demo statuses until widgets have a real one — shows each card state.
@@ -663,6 +663,40 @@ export function SettingsScreen({
   }
 
   const editedAgent = agentId ? peopleRows.agents.find((a) => a.id === agentId) : undefined;
+
+  // CSAT configurations. The zero and worst-case states each keep their own list.
+  const [csatLists, setCsatLists] = useState<Record<'data' | 'zero' | 'worst', CsatConfig[]>>({
+    data: DEMO_CSAT_CONFIGS,
+    zero: [],
+    worst: WORST_CSAT_CONFIGS,
+  });
+  const onCsatTab = settingsTab === 'csat';
+  const csatList = onCsatTab && (screenState === 'zero' || screenState === 'worst') ? screenState : 'data';
+  const csatConfigs = csatLists[csatList];
+  const setCsatConfigs = (next: CsatConfig[]) => setCsatLists((prev) => ({ ...prev, [csatList]: next }));
+  const csatTargets: CsatTargets = {
+    inbox: toTargets(csatList === 'worst' ? [...DEMO_INBOXES, ...WORST_CSAT_INBOXES] : DEMO_INBOXES),
+    agent: toTargets([
+      ...peopleRows.agents.map((a) => ({ id: a.id, name: a.name, detail: a.description })),
+      ...(csatList === 'worst' ? WORST_CSAT_AGENTS : []),
+    ]),
+    bot: toTargets([...BOT_NAMES, ...(csatList === 'worst' ? WORST_CSAT_BOTS : [])].map((name) => ({ id: name, name }))),
+  };
+  const csatReady = screenState !== 'error' && screenState !== 'view-only';
+  const openedConfig = csatConfigs.find((c) => c.id === csatConfig);
+  // As with variants: an id that isn't there and a view-only or failed list show the list instead.
+  const newType = newConfigType(csatConfig);
+  const configOpen = onCsatTab && csatReady && (!!newType || !!openedConfig);
+  const [choosingType, setChoosingType] = useState(false);
+  /** The configuration to name on the page of something that uses it. */
+  const assignedConfig = (type: 'inbox' | 'agent', id: string) => {
+    const config = configFor(csatConfigs, type, id);
+    return config && { name: config.name, onOpen: () => onCsatConfigChange(config.id) };
+  };
+  const botConfigs = csatConfigs
+    .filter((c) => c.type === 'bot')
+    .map((c) => ({ id: c.id, name: c.name, count: assignedTargets(c, csatTargets).length }))
+    .filter((c) => c.count > 0);
   const agentDraftPatch = editedAgent && agentDraft?.id === editedAgent.id ? agentDraft.patch : undefined;
   const editedTeam = teamId ? peopleRows.teams.find((t) => t.id === teamId) : undefined;
   const teamDraftPatch = editedTeam && teamEdits.draftFor(editedTeam.id);
@@ -1016,6 +1050,12 @@ export function SettingsScreen({
               {HELPDESK_ADD_CTA[settingsTab]}
             </Button>
           </>
+        ) : onCsatTab ? (
+          csatReady ? (
+            <Button variant="filled" color="primary" size="sm" leftSection={<PlusIcon />} onClick={() => setChoosingType(true)}>
+              Configuration
+            </Button>
+          ) : undefined
         ) : settingsTab === 'tags' ? (
           <>
             <CheckboxPill checked={tagsInInternalTickets} onChange={setTagsInInternalTickets} label="Use in Internal tickets" />
@@ -1149,6 +1189,7 @@ export function SettingsScreen({
         <AgentEdit
           key={editedAgent.id}
           agent={{ ...editedAgent, ...agentDraftPatch }}
+          csatSurvey={{ ...assignedConfig('agent', editedAgent.id), onBrowse: () => onCsatConfigChange('') }}
           onChange={(patch) => setAgentDraft({ id: editedAgent.id, patch: { ...agentDraftPatch, ...patch } })}
         />
       ) : draftedRule ? (
@@ -1190,6 +1231,7 @@ export function SettingsScreen({
           }}
           values={editedInboxValues}
           initialTab={returnedFrom ? 'csat' : undefined}
+          sharedSurvey={assignedConfig('inbox', editedInbox.id)}
           csatVariants={{
             fields: csatFields,
             state: screenState,
@@ -1279,8 +1321,36 @@ export function SettingsScreen({
           initialFilters={DEMO_DELETE_HISTORY_FILTERS[screenState]}
           onDownload={(item) => alert(`Download snapshot: ${item.name}`)}
         />
+      ) : onCsatTab ? (
+        <CsatConfigList
+          configs={csatConfigs}
+          targets={csatTargets}
+          loading={tableLoading}
+          failed={screenState === 'error'}
+          readOnly={screenState === 'view-only'}
+          onRetry={() => onScreenStateChange('data')}
+          onOpen={onCsatConfigChange}
+          onClone={(config) => setCsatConfigs(saveConfig(csatConfigs, cloneConfig(config, csatConfigs, `csat-${Date.now()}`)))}
+          onDelete={(id) => setCsatConfigs(csatConfigs.filter((c) => c.id !== id))}
+        />
       ) : settingsTab === 'bot-csat' ? (
         <BotCsatSettings
+          notice={
+            botConfigs.length > 0 && (
+              <div className="lc-inbs">
+                <p className="lc-inbs__notice" role="note">
+                  Some bots use their own configuration instead of these settings:{' '}
+                  {botConfigs.map((c) => (
+                    <Fragment key={c.id}>
+                      <button type="button" className="lc-inbs__link" onClick={() => onCsatConfigChange(c.id)}>
+                        {`${c.name} (${c.count} ${c.count === 1 ? 'bot' : 'bots'})`}
+                      </button>{' '}
+                    </Fragment>
+                  ))}
+                </p>
+              </div>
+            )
+          }
           enabled={csatEnabled}
           onEnabledChange={setCsatEnabled}
           flows={csatFlows}
@@ -1521,10 +1591,7 @@ export function SettingsScreen({
       onTabChange={onTabChange}
       onBack={() => onCsatVariantChange('')}
       onSave={(saved) => {
-        const { variants } = editedInboxValues.csat;
-        const next = variants.some((v) => v.id === saved.id)
-          ? variants.map((v) => (v.id === saved.id ? saved : v))
-          : [...variants, saved];
+        const next = upsert(editedInboxValues.csat.variants, saved);
         setInboxEdits((prev) => ({
           ...prev,
           [editKey(editedInbox.id)]: { ...editedInboxValues, csat: { ...editedInboxValues.csat, variants: next } },
@@ -1535,9 +1602,37 @@ export function SettingsScreen({
     />
   );
 
+  const configPage = configOpen && (
+    <CsatConfigPage
+      key={csatConfig}
+      config={openedConfig}
+      newType={newType ?? 'inbox'}
+      configs={csatConfigs}
+      targets={csatTargets}
+      fields={worstCase ? WORST_CSAT_FIELDS : demoCsatFields('')}
+      botDefaults={{ flows: csatFlows, ratingScale: csatRatingScale, csatDelay, reminderDelay: csatReminderDelay }}
+      botEnabled={csatEnabled}
+      tabs={SETTINGS_TABS_BY_PRODUCT[product]}
+      onTabChange={onTabChange}
+      onBack={() => onCsatConfigChange('')}
+      onSave={(saved) => {
+        setCsatConfigs(saveConfig(csatConfigs, saved));
+        onCsatConfigChange('');
+      }}
+    />
+  );
+
   return (
     <>
-      {variantPage || page}
+      {variantPage || configPage || page}
+      <NewCsatConfigModal
+        open={choosingType && onCsatTab && !configOpen}
+        onClose={() => setChoosingType(false)}
+        onChoose={(type) => {
+          setChoosingType(false);
+          onCsatConfigChange(newConfigId(type));
+        }}
+      />
       {/* A reviewer tool: on a tab with more than one state, it switches between them. The inbox states only change an open inbox. */}
       {screenStates.length > 1 && !(settingsTab === 'inboxes' && !editedInbox) && (
         <StateSwitcher states={screenStates} value={screenState} onChange={onScreenStateChange} />

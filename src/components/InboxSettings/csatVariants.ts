@@ -66,10 +66,11 @@ export const VARIABLES = [
 /** The backend counts each variable as this many characters towards the question's limit. */
 const VARIABLE_LENGTH = 100;
 
-export const usesList = (scale: RatingScale, channel: string) => scale === '5' && channel === 'whatsapp';
+/** `'any'` is a CSAT configuration, which can reach every channel and so meets the strictest limits. */
+export const usesList = (scale: RatingScale, channel: string) => scale === '5' && (channel === 'whatsapp' || channel === 'any');
 /** A list row takes 24 characters; a button, which is what Messenger and Instagram always use, 20. */
 export const titleMax = (scale: RatingScale, channel: string) =>
-  scale === '5' && channel !== 'facebook' && channel !== 'instagram' ? 24 : 20;
+  scale === '5' && !['facebook', 'instagram', 'any'].includes(channel) ? 24 : 20;
 export const questionLength = (text: string) => text.replace(/\{\{\s*\w+\s*\}\}/g, 'x'.repeat(VARIABLE_LENGTH)).length;
 
 const LABEL_TEXT: Record<RatingScale, Record<string, [title: string, description: string]>> = {
@@ -253,3 +254,7 @@ export function variantStatus(
 
   return { condition: missing || `${field?.name} = ${option?.label}`, needsUpdate, notSent, blocked };
 }
+
+/** `item` in place of the one with its id, or added at the end. */
+export const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
+  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];

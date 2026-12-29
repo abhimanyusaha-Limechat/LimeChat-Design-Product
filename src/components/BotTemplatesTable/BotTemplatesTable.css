@@ -621,3 +621,39 @@
     transition: none;
   }
 }
+
+/* CSAT configurations: the name takes the spare room, which keeps Type and Assigned to at the right. */
+.lc-bt[data-variant='csat'] .lc-bt__cell--name { min-width: 240px; }
+.lc-bt[data-variant='csat'] .lc-bt__cell--type { flex-basis: 80px; }
+.lc-bt[data-variant='csat'] .lc-bt__cell--scope { flex: 0 1 300px; min-width: 0; }
+.lc-bt__row-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--v3-grey-300);
+  color: var(--v3-grey-700);
+}
+.lc-bt__row-icon svg { width: 18px; height: 18px; }
+.lc-bt[data-variant='csat'] .lc-bt__chip { max-width: 180px; }
+.lc-bt[data-icon-actions][data-variant='csat'] .lc-bt__cell--actions { flex-basis: 100px; }
+
+/* Two lines above the summary, so a name at its limit shows in full, "copy" and all. */
+.lc-bt[data-variant='csat'] .lc-bt__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 16px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A squeezed "+198" would read as a different number. */
+.lc-bt[data-variant='csat'] .lc-bt__chip--more {
+  flex-shrink: 0;
+}

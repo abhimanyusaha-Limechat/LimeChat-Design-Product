@@ -42,6 +42,13 @@ const SCREEN_STATES: Record<string, readonly ScreenState[]> = {
     // A stress test for the layout, not something to show: left out of the built prototype.
     ...(import.meta.env.DEV ? [{ id: 'worst', label: 'CSAT variants worst case' }] : []),
   ],
+  'helpdesk/settings/csat': [
+    WITH_DATA,
+    ZERO_STATE,
+    { id: 'error', label: 'Failed to load' },
+    { id: 'view-only', label: 'View only' },
+    ...(import.meta.env.DEV ? [{ id: 'worst', label: 'CSAT configurations worst case' }] : []),
+  ],
   'helpdesk/analytics/tickets': [WITH_DATA, ZERO_STATE],
   'helpdesk/analytics/scheduled': [WITH_DATA, ZERO_STATE],
   'automation/tasks': [WITH_DATA, ZERO_STATE, NO_SEARCH_RESULTS, NO_FILTER_RESULTS],
