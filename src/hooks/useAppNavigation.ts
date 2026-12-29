@@ -23,6 +23,7 @@ export type Page =
   | 'knowledge-base'
   | 'contacts'
   | 'analytics'
+  | 'marketing-home'
   | 'home';
 
 export const isCanvasPage = (page: Page) =>
@@ -48,6 +49,7 @@ export function pageOf({ product, selected, view, userSettings }: Screen): Page 
   if (product === 'helpdesk' && selected === 'tickets') return 'tickets';
   if (product === 'helpdesk' && selected === 'contacts') return 'contacts';
   if (product === 'helpdesk' && selected === 'analytics') return 'analytics';
+  if (product === 'marketing' && selected === 'home') return 'marketing-home';
   return 'home';
 }
 

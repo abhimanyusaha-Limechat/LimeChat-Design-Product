@@ -38,6 +38,20 @@ _Avoid_: Automation, flow (on its own)
 The canvas where one Broadcast, Flow or Bot flow is built, opened from its list or with "+ New"; which one is open is part of the Screen's URL.
 _Avoid_: Canvas, builder
 
+## Marketing return
+
+**Investment**:
+What a company puts into Marketing in a period: the plan fee for those days plus message charges after refunds. The screen calls it "You put in" or spend.
+_Avoid_: Cost (means message charges alone)
+
+**Direct revenue**:
+Sales counted because the customer clicked a Broadcast or Flow link and then bought. The only revenue the return is worked out from.
+_Avoid_: ROI, profit
+
+**Influenced revenue**:
+Sales from people who received a message but did not buy through a tracked link. Shown, never counted in the return.
+_Avoid_: Indirect revenue
+
 ## Commenting
 
 **Comment**:

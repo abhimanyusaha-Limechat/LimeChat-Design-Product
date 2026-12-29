@@ -51,6 +51,7 @@ const SCREEN_STATES: Record<string, readonly ScreenState[]> = {
   ],
   'helpdesk/analytics/tickets': [WITH_DATA, ZERO_STATE],
   'helpdesk/analytics/scheduled': [WITH_DATA, ZERO_STATE],
+  'marketing/home': [WITH_DATA, ZERO_STATE],
   'automation/tasks': [WITH_DATA, ZERO_STATE, NO_SEARCH_RESULTS, NO_FILTER_RESULTS],
   // Opens in Version 2, the Helpdesk inbox page's boxed layout; Version 1 follows the Figma frames.
   'automation/settings/bot-settings': [VERSION_2, VERSION_1],
