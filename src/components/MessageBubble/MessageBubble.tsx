@@ -4,8 +4,8 @@
  * The chat bubble used across Helpdesk conversations: agent/customer sides,
  * tails, avatars, timestamps + read ticks, forwarded/notice banners,
  * reactions, and content variants (text, quote/reply, media, link,
- * attachment, location, private note, deleted/opened/view-once system
- * states).
+ * attachment, location, carousel, private note, deleted/opened/view-once
+ * system states).
  *
  *   <MessageBubble side="agent" time="12:00" status="read">
  *     Hey, how can I help?
@@ -32,6 +32,8 @@ import { createPortal } from 'react-dom';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { ActionMenu, type MenuItemData, type MenuTriggerRenderProps } from '../Menu';
+import { CardCarousel, type CardLayout, type MessageCard } from './CardCarousel';
+import { formatWhatsApp } from './formatWhatsApp';
 import { usePopoverPosition } from '../../hooks/usePopoverPosition';
 import './MessageBubble.css';
 import { iconProps } from '../iconProps';
@@ -40,7 +42,7 @@ import { Icon, TrashIcon, CloseIcon as RemoveReactionIcon } from '../icons';
 const DEFAULT_REACTION_OPTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export type MessageBubbleSide = 'agent' | 'customer';
-export type MessageStatus = 'sent' | 'delivered' | 'read';
+export type MessageStatus = 'sent' | 'delivered' | 'read' | 'failed';
 export type MessageBubbleVariant =
   | 'text'
   | 'quote'
@@ -48,6 +50,7 @@ export type MessageBubbleVariant =
   | 'link'
   | 'attachment'
   | 'location'
+  | 'carousel'
   | 'note'
   | 'blocked'
   | 'deleted'
@@ -149,6 +152,8 @@ const DocIcon = ({ label = 'file' }: { label?: string }) => (
 
 /** Single check for `sent`; double (overlapping) check for `delivered`/`read` — the second turns blue via CSS when `read`. */
 function Tick({ status }: { status: MessageStatus }) {
+  // The "Not delivered" line under the bubble says it in words.
+  if (status === 'failed') return null;
   return (
     <span className="lc-message-bubble__tick" data-status={status} aria-hidden="true">
       <svg viewBox="0 0 16 11" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -222,6 +227,12 @@ export interface MessageBubbleProps extends Omit<HTMLAttributes<HTMLDivElement>,
   attachment?: AttachmentData;
   location?: LocationData;
   note?: NoteData;
+  /** Cards shown under the message by `variant="carousel"`; `children` is the message above them. */
+  cards?: MessageCard[];
+  /** `stack` is for product cards that went out one by one instead of as a carousel. */
+  cardLayout?: CardLayout;
+  /** Why a `status="failed"` message didn't reach the customer. */
+  failedReason?: string;
 }
 
 function Banner({ icon, text, tone = 'dimmed' }: { icon: ReactNode; text: string; tone?: 'dimmed' | 'error' }) {
@@ -362,6 +373,9 @@ export const MessageBubble = memo(forwardRef<HTMLDivElement, MessageBubbleProps>
     attachment,
     location,
     note,
+    cards,
+    cardLayout,
+    failedReason,
     className,
     style,
     ...rest
@@ -508,9 +522,9 @@ export const MessageBubble = memo(forwardRef<HTMLDivElement, MessageBubbleProps>
             </>
           )}
 
-          {showText && (variant === 'text' || variant === 'quote' || variant === 'blocked') && (
+          {showText && (variant === 'text' || variant === 'quote' || variant === 'blocked' || variant === 'carousel') && (
             <p className="lc-message-bubble__text">
-              {children}
+              {variant === 'carousel' && typeof children === 'string' ? formatWhatsApp(children) : children}
               {/* Reserves just enough trailing inline space for the time/tick footer — wraps to
                   a new line only when the last line would otherwise run under it, instead of
                   reserving that space on every line. */}
@@ -567,6 +581,15 @@ export const MessageBubble = memo(forwardRef<HTMLDivElement, MessageBubbleProps>
           <div className="lc-message-bubble__avatar">{resolvedAvatar}</div>
         )}
       </div>
+
+      {variant === 'carousel' && cards && cards.length > 0 && <CardCarousel cards={cards} layout={cardLayout} />}
+
+      {status === 'failed' && side === 'agent' && (
+        <p className="lc-message-bubble__failed">
+          <Icon name="alert-triangle" aria-hidden="true" />
+          Not delivered{failedReason && `: ${failedReason}`}
+        </p>
+      )}
 
       {reaction && (
         <div className="lc-message-bubble__reaction-row">

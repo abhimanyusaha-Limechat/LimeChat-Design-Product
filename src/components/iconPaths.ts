@@ -117,6 +117,9 @@ export const ICON_PATHS = {
   check: ['M5 12l5 5l10 -10'],
   'chevron-down': ['M6 9l6 6l6 -6'],
   'chevron-left': ['M15 6l-6 6l6 6'],
+  'chevron-right': ['M9 6l6 6l-6 6'],
+  'arrow-back-up': ['M9 14l-4 -4l4 -4', 'M5 10h11a4 4 0 1 1 0 8h-1'],
+  'external-link': ['M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6', 'M11 13l9 -9', 'M15 4h5v5'],
   'chevron-up': ['M6 15l6 -6l6 6'],
   'circle-check': ['M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', 'M9 12l2 2l4 -4'],
   /* V3 Text/Clear Formatting. */

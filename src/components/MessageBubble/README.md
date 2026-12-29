@@ -63,15 +63,35 @@ import { MessageBubble, PiMask, ProfaneWord } from './components/MessageBubble';
 </MessageBubble>
 ```
 
+## Carousel
+
+```tsx
+<MessageBubble side="agent" variant="carousel" time="12:00"
+  cards={[{ title: 'Matte Lipstick', body: '₹899', mediaUrl: '/photo.jpg',
+    buttons: [{ type: 'url', label: 'Buy now', url: 'https://example.com' }] }]}>
+  Here are some picks
+</MessageBubble>
+```
+
+Shows what a bot sent to the customer. It does not enforce WhatsApp's limits (2–10 cards,
+160 characters per card); it draws whatever was sent. Rules for whoever maps real messages to it:
+
+- A `cards` message marked `buttonType: "interactive_carousel"` uses the default `cardLayout`.
+  Other `cards` messages reached WhatsApp one by one, so pass `cardLayout="stack"`.
+  (To confirm with the backend team before wiring real data.)
+- A rejected send is `status="failed"`, with `failedReason`.
+- `*bold*`, `_italic_`, `~strike~` and ```` ```mono``` ```` are formatted in this variant only.
+- Only `url` buttons with an `http(s)` address are clickable. Reply and phone buttons are display-only.
+
 ## Props
 
 | Prop              | Type                                                                                              | Default   |
 | ----------------- | --------------------------------------------------------------------------------------------------| --------- |
 | `side`            | `agent` \| `customer`                                                                              | `agent`   |
-| `variant`         | `text` \| `quote` \| `media` \| `link` \| `attachment` \| `location` \| `note` \| `blocked` \| `deleted` \| `opened` \| `viewOnce` | `text` |
+| `variant`         | `text` \| `quote` \| `media` \| `link` \| `attachment` \| `location` \| `carousel` \| `note` \| `blocked` \| `deleted` \| `opened` \| `viewOnce` | `text` |
 | `children`        | message text, or mixed inline content (`PiMask`, `ProfaneWord`, strings)                          | —         |
 | `time`            | `string`                                                                                           | —         |
-| `status`          | `sent` \| `delivered` \| `read` — controls the read-tick                                          | `read`    |
+| `status`          | `sent` \| `delivered` \| `read` \| `failed` — the read-tick, or "Not delivered"                                          | `read`    |
 | `avatar`          | `true` (default initial avatar) \| a node \| `false`                                              | —         |
 | `avatarInitial`   | `string`, used when `avatar` is `true`                                                             | `'B'`     |
 | `senderName`      | `string`, shown above content on the customer side                                                | —         |
@@ -90,6 +110,9 @@ import { MessageBubble, PiMask, ProfaneWord } from './components/MessageBubble';
 | `link`            | `{ title, description?, domain?, thumbnail? }` — for `variant="link"`                             | —         |
 | `attachment`      | `{ title, meta?, fileType?, thumbnail? }` — for `variant="attachment"`                            | —         |
 | `location`        | `{ thumbnail? }` — for `variant="location"`                                                        | —         |
+| `cards`           | `{ title?, body?, mediaUrl?, mediaType?, buttons? }[]` — for `variant="carousel"`                  | —         |
+| `cardLayout`      | `carousel` \| `stack`                                                                              | `carousel` |
+| `failedReason`    | `string` — shown when `status="failed"`                                                            | —         |
 | `note`            | `{ ticketId?, onViewTicket? }` — for `variant="note"`                                              | —         |
 
 Also accepts native `<div>` attributes and forwards `ref`.
@@ -112,11 +135,14 @@ Also accepts native `<div>` attributes and forwards `ref`.
 
 ## Deviation notes
 
+- `carousel` was built without seeing Figma's `Carousel` frame, following WhatsApp's own layout.
+  Compare the two and adjust.
+
 - The Figma frame defines ~25 named variants (`Property 1`) across both sides.
   This component covers the common set used in Helpdesk conversations: text,
   quote/reply, media, link, attachment, location, private note, deleted,
-  opened, view-once, PII masking, and profanity blocking. `Carousel`,
-  `Template large/small image`, and `Vocal`/`Incoming voice call` aren't
+  opened, view-once, PII masking, profanity blocking and carousel.
+  `Template large/small image` and `Vocal`/`Incoming voice call` aren't
   wired up yet — extend `MessageBubbleVariant` and the render switch in
   `MessageBubble.tsx` following the same pattern.
 - Figma's asset URLs are short-lived (7 days), so all icons (tick, forwarded,

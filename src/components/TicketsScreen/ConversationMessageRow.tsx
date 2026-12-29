@@ -65,7 +65,8 @@ export const ConversationMessageRow = memo(function ConversationMessageRow({
         side={entry.side}
         time={entry.time}
         status="read"
-        variant={entry.quote ? 'quote' : 'text'}
+        variant={entry.cards ? 'carousel' : entry.quote ? 'quote' : 'text'}
+        cards={entry.cards}
         quote={entry.quote}
         avatar={entry.side === 'agent'}
         avatarInitial={avatarInitial}

@@ -101,7 +101,9 @@ const freshSession = (ticket: TicketRowData): TicketSession => ({
 
 const onMessageMenuAction = (action: MessageMenuAction, entry: ConversationEntry) => {
   if (action === 'copy') {
-    navigator.clipboard?.writeText(entry.text);
+    // A carousel copies with its cards, so the pasted text still says what was offered.
+    const cards = entry.cards?.map((card) => [card.title, card.body].filter(Boolean).join('\n')) ?? [];
+    navigator.clipboard?.writeText([entry.text, ...cards].join('\n\n'));
     return;
   }
   alert(`${action[0].toUpperCase()}${action.slice(1)} message: "${entry.text}"`);

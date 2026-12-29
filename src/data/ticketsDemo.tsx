@@ -1,6 +1,6 @@
 import { type TicketChannel } from '../components/TicketListItem';
 import { type ComponentProps, type ReactNode } from 'react';
-import { MessageBubble } from '../components/MessageBubble';
+import { MessageBubble, type MessageCard } from '../components/MessageBubble';
 import { CrmTicketCreate, type TicketDetailsField, type TicketDetailsSection } from '../components/TicketDetailsPanel';
 import { EXTRA_CRM_PARTNERS, INTEGRATION_CATEGORIES } from './settingsDemo';
 
@@ -23,11 +23,24 @@ export interface ConversationEntry {
   side: 'agent' | 'customer';
   quote?: { name: string; text: string };
   text: string;
+  /** Carousel cards sent under `text`. */
+  cards?: MessageCard[];
   time: string;
   /** ISO date (e.g. '2026-09-20') — consecutive entries sharing a date are grouped
    * under one day chip instead of repeating it per message. */
   date: string;
 }
+
+/** Made-up product art, so the carousel states need no network. */
+const productArt = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200"><rect width="340" height="200" fill="#f6f2ee"/><rect x="145" y="84" width="50" height="96" rx="6" fill="#c9a27e"/><path d="M152 84V46l36-22v60z" fill="${color}"/></svg>`,
+  )}`;
+
+const BUY_AND_REVIEWS = [
+  { type: 'reply' as const, label: '⚡ Buy now' },
+  { type: 'reply' as const, label: 'See reviews' },
+];
 
 /** Per-ticket conversation threads, keyed by ticket id — lets the two linked tickets in each
  * channel demonstrate the same thread from an incoming (customer-first) vs. outgoing
@@ -52,6 +65,21 @@ export const CONVERSATIONS: Record<string, ConversationEntry[]> = {
     { id: 'm-16', side: 'customer', text: 'Got it, that works. Thanks for clarifying!', time: '10:13', date: '2026-09-20' },
     { id: 'm-17', side: 'agent', text: 'Happy to help! Is there anything else I can do for you today?', time: '10:14', date: '2026-09-20' },
     { id: 'm-18', side: 'customer', text: 'Nope, that’s all. Thanks again!', time: '10:15', date: '2026-09-20' },
+    { id: 'm-19', side: 'customer', text: 'Actually, can you suggest a lipstick for my sister?', time: '10:18', date: '2026-09-20' },
+    {
+      id: 'm-20',
+      side: 'agent',
+      text: 'Sure! Here are a few our customers love.',
+      time: '10:18',
+      date: '2026-09-20',
+      cards: [
+        { title: 'Matte Lipstick', body: 'MRP: ~₹999~\n*Selling price: ₹899*', mediaUrl: productArt('#a8323c'), buttons: BUY_AND_REVIEWS },
+        { title: 'Hydra Creme Lipstick', body: 'MRP: ~₹1,099~\n*Selling price: ₹934*', mediaUrl: productArt('#c2603f'), buttons: BUY_AND_REVIEWS },
+        { title: 'Lip Tint', body: '*₹764*', mediaUrl: productArt('#d0607a'), buttons: BUY_AND_REVIEWS },
+        { title: 'Liquid Lipstick', body: '*₹1,200*', mediaUrl: productArt('#7b2d5b'), buttons: BUY_AND_REVIEWS },
+      ],
+    },
+    { id: 'm-21', side: 'customer', quote: { name: 'Matte Lipstick', text: '⚡ Buy now' }, text: '⚡ Buy now', time: '10:20', date: '2026-09-20' },
   ],
   't-2': [
     { id: 'm-1', side: 'agent', text: 'Hi John, just a heads up: your order #48213 is out for delivery today.', time: '10:06', date: '2026-09-20' },
@@ -223,6 +251,79 @@ export const SHOWCASE_MESSAGES: Array<{ id: string } & ComponentProps<typeof Mes
     time: '09:06',
     forwarded: true,
     children: 'And this one was forwarded from another chat.',
+  },
+  {
+    id: 's-15',
+    side: 'agent',
+    variant: 'carousel',
+    time: '09:07',
+    children: 'Here are some picks for you. *Tap a button* to choose.',
+    cards: [
+      { title: 'Matte Lipstick', body: 'MRP: ~₹999~\n*Selling price: ₹899*', mediaUrl: productArt('#a8323c'), buttons: BUY_AND_REVIEWS },
+      {
+        title: 'Hydra Creme Lipstick, limited festive edition in Terracotta Sunrise',
+        body: 'MRP: ~₹1,099~\n*Selling price: ₹934*\nLong-wear, transfer-proof, with vitamin E and jojoba oil.',
+        mediaUrl: productArt('#c2603f'),
+        buttons: [
+          { type: 'reply', label: 'Add this shade to my cart' },
+          { type: 'reply', label: 'See reviews' },
+        ],
+      },
+      { title: 'Lip Tint', body: 'No picture was sent with this one.', buttons: BUY_AND_REVIEWS },
+      { title: 'Liquid Lipstick', body: 'Its picture link no longer works.', mediaUrl: 'data:image/png;base64,gone', buttons: BUY_AND_REVIEWS },
+    ],
+  },
+  {
+    id: 's-16',
+    side: 'customer',
+    variant: 'quote',
+    time: '09:08',
+    quote: { name: 'Matte Lipstick', text: '⚡ Buy now' },
+    children: '⚡ Buy now',
+  },
+  {
+    id: 's-17',
+    side: 'agent',
+    variant: 'carousel',
+    time: '09:09',
+    children: 'Ten shades in stock.',
+    cards: Array.from({ length: 10 }, (_, i) => ({
+      body: `*Shade ${i + 1}*\n₹899`,
+      mediaUrl: productArt(`hsl(${i * 36} 55% 45%)`),
+      buttons: [{ type: 'url' as const, label: 'Buy now', url: 'https://example.com/shop' }],
+    })),
+  },
+  {
+    id: 's-18',
+    side: 'agent',
+    variant: 'carousel',
+    cardLayout: 'stack',
+    time: '09:10',
+    children: 'Sent as separate product cards, since each has three buttons.',
+    cards: ['#7b2d5b', '#2d5b7b'].map((color, i) => ({
+      title: `Lip Pen ${i + 1}`,
+      body: '₹1,099',
+      mediaUrl: productArt(color),
+      buttons: [...BUY_AND_REVIEWS, { type: 'reply' as const, label: 'Show variants' }],
+    })),
+  },
+  {
+    id: 's-19',
+    side: 'agent',
+    variant: 'carousel',
+    status: 'failed',
+    failedReason: 'card text is over 160 characters',
+    time: '09:11',
+    children: 'Our gift sets:',
+    cards: [
+      {
+        title: 'Festive gift set',
+        body: 'Three full-size lipsticks, a lip liner and a pouch, packed in a reusable box with a handwritten note. Free delivery across India on this set until the end of the month, while stocks last.',
+        mediaUrl: productArt('#8a1f2b'),
+        buttons: [{ type: 'url', label: 'View set', url: 'https://example.com/gift' }],
+      },
+      { title: 'Mini gift set', body: 'Two minis and a pouch.', mediaUrl: productArt('#d08a5a'), buttons: [{ type: 'url', label: 'View set', url: 'https://example.com/mini' }] },
+    ],
   },
   {
     id: 's-14',
