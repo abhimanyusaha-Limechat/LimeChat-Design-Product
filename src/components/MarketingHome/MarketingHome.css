@@ -1,0 +1,595 @@
+/* Built from V3 tokens only. Quiet white cards on grey; size alone makes the answer lead. */
+.lc-mh {
+  --mh-muted: var(--v3-gray-70);
+  --mh-line: var(--v3-grey-300);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--v3-space-16);
+  height: 100%;
+  padding: 24px 32px 48px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--v3-grey-100);
+  color: var(--v3-text-dark);
+  font-family: var(--v3-font-family), sans-serif;
+  font-size: var(--v3-body-b2-size);
+  line-height: var(--v3-body-b2-line);
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.lc-mh[data-scrolling='true'] {
+  scrollbar-color: var(--v3-grey-400) transparent;
+}
+
+.lc-mh *,
+.lc-mh *::before,
+.lc-mh *::after {
+  box-sizing: border-box;
+}
+
+/* Not the state switcher, which floats over the window. */
+.lc-mh > :not(.lc-state-switcher) {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.lc-mh :is(h1, h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-mh__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v3-space-12);
+  padding-bottom: var(--v3-space-8);
+}
+
+.lc-mh__header h1 {
+  margin-right: auto;
+  font-size: 28px;
+  line-height: 36px;
+  text-wrap: balance;
+}
+
+/* The period tabs scroll inside their track on narrow windows. */
+.lc-mh__header .lc-segtabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.lc-mh__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v3-space-12);
+  min-width: 0;
+  padding: 24px;
+  background: var(--v3-white);
+  border: 1px solid var(--mh-line);
+  border-radius: var(--v3-radius-md);
+  box-shadow: 0 1px 2px rgba(3, 3, 3, 0.04);
+}
+
+.lc-mh__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v3-space-12);
+  min-height: 32px;
+}
+
+.lc-mh h2 {
+  font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+}
+
+.lc-mh h3 {
+  font-size: var(--v3-h5-size);
+  line-height: var(--v3-h5-line);
+}
+
+.lc-mh__muted {
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+  line-height: 18px;
+}
+
+.lc-mh__chip {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--v3-background-primary-light);
+  color: var(--v3-primary-dark);
+}
+
+/* --- Summary row --------------------------------------------------------- */
+.lc-mh__summary {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
+  gap: var(--v3-space-16);
+}
+
+.lc-mh__hero {
+  justify-content: space-between;
+}
+
+.lc-mh .lc-mh__hero h2 {
+  font-size: var(--v3-h3-size);
+  font-weight: 400;
+  line-height: var(--v3-h3-line);
+}
+
+.lc-mh__hero strong {
+  display: block;
+  color: var(--v3-primary-dark);
+  font-size: 56px;
+  line-height: 64px;
+}
+
+.lc-mh__hero p {
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+}
+
+.lc-mh__hero a {
+  color: var(--v3-primary-dark);
+}
+
+.lc-mh__stat {
+  gap: var(--v3-space-4);
+}
+
+.lc-mh__stat h3 {
+  margin-top: var(--v3-space-12);
+  color: var(--mh-muted);
+  font-weight: 400;
+}
+
+.lc-mh__figure,
+.lc-mh__total {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+.lc-mh__total span {
+  color: var(--mh-muted);
+  font-size: var(--v3-body-b2-size);
+  font-weight: 400;
+}
+
+/* Lone figures, not columns of them. */
+.lc-mh :is(.lc-mh__figure, .lc-mh__total, .lc-mh__hero strong) {
+  font-variant-numeric: proportional-nums;
+}
+
+.lc-mh__change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--v3-primary-dark);
+  font-weight: 700;
+}
+
+.lc-mh__change[data-down='true'] {
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mh__change[data-down='true'] svg {
+  transform: rotate(180deg);
+}
+
+.lc-mh__info {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mh-muted);
+  cursor: help;
+  vertical-align: middle;
+}
+
+.lc-mh :is(.lc-mh__info, summary, a, [role='img']):focus-visible {
+  outline: 2px solid var(--v3-primary);
+  outline-offset: 2px;
+}
+
+/* --- Sending health ------------------------------------------------------ */
+.lc-mh .lc-mh__health {
+  padding: 0;
+}
+
+.lc-mh__health ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lc-mh__health li {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-12);
+  padding: var(--v3-space-16) 24px;
+}
+
+.lc-mh__health li + li {
+  border-left: 1px solid var(--mh-line);
+}
+
+.lc-mh__health li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-mh__health h3 {
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.lc-mh__health-value {
+  overflow: hidden;
+  font-size: var(--v3-h4-size);
+  font-weight: 700;
+  line-height: var(--v3-h4-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-mh__health [data-warning='true'] .lc-mh__chip {
+  background: var(--v3-background-warning-light);
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mh__health [data-warning='true'] .lc-mh__muted {
+  color: var(--v3-text-warning-dark);
+  font-weight: 700;
+}
+
+/* --- Chart and spend ----------------------------------------------------- */
+.lc-mh__split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--v3-space-16);
+}
+
+.lc-mh [data-series='revenue'] {
+  --bar: var(--v3-primary);
+  --bar-tip: var(--v3-primary-dark);
+  --bar-glow: var(--v3-green-primary-200);
+}
+
+.lc-mh [data-series='spend'] {
+  --bar: var(--v3-blue-dark);
+  --bar-tip: var(--v3-secondary-dark);
+  --bar-glow: color-mix(in srgb, var(--v3-blue-dark) 45%, var(--v3-white));
+}
+
+/* Lighter step of the same hue: the unfilled part of a bar. */
+.lc-mh [data-series] {
+  --bar-light: color-mix(in srgb, var(--bar) 14%, var(--v3-white));
+}
+
+/* Layering from Aura (github.com/CristianOlivera1/Aura, MIT): a base under hard-light and
+   soft-light gradients. One hue per series, darkest at the tip, where the value is read. */
+.lc-mh :is(.lc-mh__column, .lc-mh__meter) i {
+  background:
+    linear-gradient(to var(--bar-to, top), color-mix(in srgb, var(--bar-glow) 55%, transparent), transparent 75%),
+    linear-gradient(to var(--bar-to, top), var(--v3-white), transparent 45%, var(--bar-tip)),
+    var(--bar);
+  background-blend-mode: hard-light, soft-light, normal;
+}
+
+.lc-mh__trend {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--v3-space-16);
+  min-height: 300px;
+}
+
+.lc-mh__trend ol {
+  display: grid;
+  /* Wide enough for a label; narrow windows scroll sideways instead of overlapping them. */
+  grid-auto-columns: minmax(64px, 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+}
+
+.lc-mh__trend :is(li, .lc-tooltip-anchor) {
+  display: grid;
+  min-width: 0;
+}
+
+/* The row names and every column share these rows, so they line up. */
+.lc-mh__trend-rows {
+  display: grid;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) 36px;
+  gap: var(--v3-space-12) 0;
+  border-radius: var(--v3-radius-xs);
+}
+
+.lc-mh__trend-rows > [data-series] {
+  align-self: end;
+}
+
+.lc-mh div.lc-mh__trend-rows > span:not(.lc-mh__column):not(.lc-mh__trend-label) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--v3-text-xs-size);
+}
+
+.lc-mh__trend-rows > span:not(.lc-mh__column):not(.lc-mh__trend-label)::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--bar);
+  content: '';
+}
+
+.lc-mh__trend .lc-mh__column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--v3-grey-400);
+  font-size: var(--v3-text-xs-size);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.lc-mh__column i {
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+}
+
+.lc-mh [data-projected='true'] .lc-mh__column {
+  color: var(--mh-muted);
+  font-weight: 400;
+}
+
+.lc-mh [data-projected='true'] .lc-mh__column i {
+  opacity: 0.45;
+}
+
+.lc-mh__trend [role='img']:is(:hover, :focus-visible) {
+  background: var(--v3-grey-100);
+}
+
+/* Inside, so the scrolling row does not clip it. */
+.lc-mh .lc-mh__trend [role='img']:focus-visible {
+  outline-offset: -2px;
+}
+
+.lc-mh__trend-label {
+  display: flex;
+  flex-direction: column;
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+  line-height: 16px;
+  text-align: center;
+}
+
+.lc-mh__tip {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-mh__column i {
+    animation: lc-mh-grow 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes lc-mh-grow {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+
+.lc-mh__details {
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+}
+
+.lc-mh__details summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.lc-mh__details table {
+  width: 100%;
+  margin-top: var(--v3-space-8);
+  border-collapse: collapse;
+}
+
+.lc-mh__details :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--mh-line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.lc-mh__details :is(th, td):first-child {
+  text-align: left;
+}
+
+.lc-mh__details thead th {
+  font-weight: 700;
+}
+
+.lc-mh__meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v3-space-16);
+}
+
+.lc-mh__meters li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--v3-space-12);
+}
+
+.lc-mh__meter-value {
+  color: var(--mh-muted);
+}
+
+.lc-mh__meter-value strong {
+  margin-right: var(--v3-space-4);
+  color: var(--v3-text-dark);
+}
+
+.lc-mh__meter {
+  display: block;
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar-light);
+}
+
+.lc-mh__meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  --bar-to: right;
+}
+
+/* --- Suggestions --------------------------------------------------------- */
+.lc-mh .lc-mh__projection {
+  padding: var(--v3-space-12) var(--v3-space-16);
+  border-radius: var(--v3-radius-xs);
+  background: var(--v3-background-primary-light);
+}
+
+.lc-mh__projection strong {
+  font-size: var(--v3-h2-size);
+}
+
+.lc-mh__suggestions li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 180px 160px;
+  align-items: center;
+  gap: var(--v3-space-16);
+  padding: var(--v3-space-16) 0;
+  border-top: 1px solid var(--mh-line);
+}
+
+.lc-mh__suggestions li:first-child {
+  border-top: 0;
+}
+
+.lc-mh__suggestions li > button {
+  justify-self: end;
+}
+
+.lc-mh__estimate {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-mh__estimate strong {
+  font-size: var(--v3-h4-size);
+}
+
+/* --- Sources ------------------------------------------------------------- */
+.lc-mh__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v3-space-32);
+}
+
+.lc-mh__pair > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v3-space-4);
+}
+
+.lc-mh h4 {
+  margin: var(--v3-space-16) 0 var(--v3-space-8);
+  font-size: var(--v3-text-xs-size);
+  line-height: 18px;
+}
+
+/* --- Zero state ---------------------------------------------------------- */
+.lc-mh__setup li {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-16);
+  padding: var(--v3-space-16) 0;
+  border-top: 1px solid var(--mh-line);
+}
+
+.lc-mh__setup li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-mh__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lc-mh ::selection {
+  background: var(--v3-green-primary-200);
+  color: var(--v3-text-dark);
+}
+
+/* Container, not window: the sidebar takes its share first. */
+@container (max-width: 1000px) {
+  .lc-mh__summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lc-mh__hero {
+    grid-column: 1 / -1;
+  }
+
+  .lc-mh__split,
+  .lc-mh__health ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mh__health li + li {
+    border-top: 1px solid var(--mh-line);
+    border-left: 0;
+  }
+}
+
+@container (max-width: 620px) {
+  .lc-mh__summary,
+  .lc-mh__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mh__suggestions li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .lc-mh__suggestions li > :is(.lc-mh__estimate, button) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .lc-mh__card {
+    padding: var(--v3-space-16);
+  }
+}

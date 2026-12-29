@@ -17,6 +17,7 @@ import { ContactsScreen } from './components/ContactsScreen';
 import { TicketsScreen } from './components/TicketsScreen';
 import { AnalyticsScreen } from './components/AnalyticsScreen';
 import { ANALYTICS_TABS } from './data/analyticsDemo';
+import { MarketingHome } from './components/MarketingHome';
 import { FlowEditorScreen, editorSetup, findFlow } from './components/FlowEditorScreen';
 import { AgentsScreen, BroadcastScreen, BotFlowsScreen, FlowsScreen, KnowledgeBaseScreen, SegmentsScreen, TasksScreen, TemplatesScreen } from './components/ListScreens';
 import { SETTINGS_COPY } from './components/SettingsScreen/settingsTabs';
@@ -65,6 +66,9 @@ const TOP_NAV_BY_PRODUCT = {
   marketing: () => campaignsTopNav({ onChannelChange: () => alert('Pick channel') }),
   automation: () => automationTopNav({ onChannelChange: () => alert('Pick channel') }),
 } as const;
+
+/** The signed-in person, as the sidebar and the Marketing greeting show them. */
+const USER_NAME = 'Aditi Rao';
 
 export function App() {
   const { signOut } = useClerk();
@@ -176,7 +180,7 @@ export function App() {
         selectedId={userSettingsOpen ? undefined : selected}
         onSelect={nav.select}
         profile={{
-          name: 'Aditi Rao',
+          name: USER_NAME,
           menuItems: [
             {
               id: 'profile-settings',
@@ -419,6 +423,8 @@ export function App() {
           {page === 'tickets' && <TicketsScreen />}
 
           {page === 'analytics' && <AnalyticsScreen />}
+
+          {page === 'marketing-home' && <MarketingHome userName={USER_NAME} />}
 
           {page === 'home' && (
             <div style={{ padding: 24 }} data-anchor="home-intro">
