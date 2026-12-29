@@ -681,3 +681,49 @@
 .lc-ticket-composer__preview-close:hover {
   background: var(--v3-grey-200);
 }
+
+/* Template category tabs: the shared SegmentedTabs at its own size, on a white strip so its pale track
+   shows against the drawer. They wrap onto a second line in a narrow composer. */
+.lc-ticket-composer__category-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 4px;
+  padding: 4px;
+  background: var(--v3-white);
+  border-radius: 4px;
+}
+.lc-ticket-composer__shortcut-hint {
+  margin-right: 4px;
+  color: var(--v3-text-light, #808975);
+  font-size: 12px;
+}
+.lc-ticket-composer__shortcut-hint kbd {
+  padding: 0 4px;
+  border: 1px solid #E3E5E1;
+  border-radius: 4px;
+  font: inherit;
+}
+.lc-ticket-composer__categories {
+  flex-wrap: wrap;
+}
+.lc-ticket-composer__show-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v3-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lc-ticket-composer__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

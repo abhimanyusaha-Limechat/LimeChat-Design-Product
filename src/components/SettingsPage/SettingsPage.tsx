@@ -37,8 +37,6 @@ export interface SettingsPageProps {
   tabsLabel?: string;
   activeTab?: string;
   onTabChange?: (id: string) => void;
-  /** Floats over the bottom of the tab list, in the space under the tabs (e.g. a reviewer's state switcher). Needs `tabs`. */
-  tabListFooter?: ReactNode;
   title: string;
   /** Sits left of the title, e.g. an integration partner's logo. */
   titleIcon?: ReactNode;
@@ -84,7 +82,6 @@ export function SettingsPage({
   tabsLabel = 'Settings',
   activeTab,
   onTabChange,
-  tabListFooter,
   title,
   titleIcon,
   onBack,
@@ -123,8 +120,6 @@ export function SettingsPage({
             </button>
           ))}
         </nav>
-        {/* Outside the nav: it is not one of the Settings tabs. */}
-        {tabListFooter && <div className="lc-sp__side-float">{tabListFooter}</div>}
       </div>
       )}
 

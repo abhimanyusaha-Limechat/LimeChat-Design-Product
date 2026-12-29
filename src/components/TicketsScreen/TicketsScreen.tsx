@@ -17,7 +17,8 @@ import { EmailMessage, EmailComposerBar, EmailForwardComposer, type EmailRecipie
 import { TicketDetailsPanel } from '../TicketDetailsPanel';
 import { ConversationMessageRow, type MessageMenuAction } from './ConversationMessageRow';
 import { DEMO_CANNED, INBOX_NAMES } from '../../data/settingsDemo';
-import { DEMO_TEMPLATES } from '../../data/templatesDemo';
+import { type TemplateRowData } from '../TemplatesHomePage';
+import { useTemplateStressData } from './useTemplateStressData';
 import {
   CONVERSATIONS,
   EMAIL_THREADS,
@@ -32,12 +33,16 @@ import {
 const imageFileName = (name: string) => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
 
 // Only approved templates can be sent. The list's serial is padded to the five digits the drawer shows.
-const TEMPLATE_OPTIONS = DEMO_TEMPLATES.filter((t) => t.status === 'active').map((t) => ({
-  name: t.name,
-  code: t.displayId.padStart(5, '0'),
-  message: t.preview,
-  ...(t.type === 'image' && { attachment: imageFileName(t.name) }),
-}));
+const templateOptions = (rows: TemplateRowData[]) =>
+  rows
+    .filter((t) => t.status === 'active')
+    .map((t) => ({
+      name: t.name,
+      code: t.displayId.padStart(5, '0'),
+      message: t.preview,
+      category: t.category,
+      ...(t.type === 'image' && { attachment: imageFileName(t.name) }),
+    }));
 
 // An image response has no stored caption in the demo, so the list description previews it.
 const CANNED_OPTIONS = DEMO_CANNED.map((r) => ({
@@ -116,6 +121,7 @@ export function TicketsScreen() {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [bulkModifyOpen, setBulkModifyOpen] = useState(false);
   const [detailsTab, setDetailsTab] = useState(DETAILS_TABS[0]);
+  const templates = useTemplateStressData();
 
   // Selection only ever covers what the search shows.
   const visible = TICKETS.filter((t) => ticketMatches(t, search));
@@ -289,10 +295,12 @@ export function TicketsScreen() {
         composer={
           !isEmail ? (
             <TicketComposer
+              // Remounted per ticket, so one customer's attachments never carry over to another's.
+              key={ticket.id}
               tabSize="sm"
               channel={ticket.channel}
               cannedResponses={CANNED_OPTIONS}
-              templates={TEMPLATE_OPTIONS}
+              templates={templateOptions(templates.rows)}
               mode={session.composerMode}
               onModeChange={(composerMode) => patch({ composerMode })}
               value={session.draft}
@@ -348,6 +356,7 @@ export function TicketsScreen() {
           setCheckedAndExit(new Set());
         }}
       />
+      {templates.switcher}
     </>
   );
 }

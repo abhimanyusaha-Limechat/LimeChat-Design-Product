@@ -44,7 +44,7 @@
   flex-shrink: 0;
 }
 .lc-canned-drawer__name {
-  flex: 0 0 190px;
+  flex: 0 0 min(190px, 60%); /* leaves room for the message in a narrow composer */
   box-sizing: border-box;
   padding-right: 8px;
   border-right: 1px solid #E3E5E1;

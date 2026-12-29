@@ -5,6 +5,8 @@
  *
  *   <StateSwitcher states={states} value={state} onChange={setState} />
  *
+ * It floats at the top centre of the window wherever it is rendered; don't position it per Screen.
+ *
  * It is the prototype's own NativeSelect in the dark floating look of Inspect mode's bar, so it
  * never reads as part of the design. A dropdown rather than buttons, so a Screen with five
  * states takes no more room than one with two.
@@ -19,14 +21,12 @@ export interface StateSwitcherProps {
   /** The id of the state shown now. */
   value: string;
   onChange: (id: string) => void;
-  /** Extra class on the pill, for layout only. */
-  className?: string;
 }
 
-export function StateSwitcher({ states, value, onChange, className }: StateSwitcherProps) {
+export function StateSwitcher({ states, value, onChange }: StateSwitcherProps) {
   return (
     <div
-      className={className ? `lc-state-switcher ${className}` : 'lc-state-switcher'}
+      className="lc-state-switcher"
       title="Switch the state this screen is shown in"
     >
       <Icon name="eye" className="lc-state-switcher__icon" />

@@ -425,14 +425,3 @@
     transition: none;
   }
 }
-
-/* --- Reviewer tools --------------------------------------------------------
-   The state switcher is not product UI, so it floats over the bottom-left of the page in
-   Inspect mode's dark pill (see StateSwitcher.css) rather than sitting in the toolbar. */
-
-.lc-tk__state-switcher {
-  position: absolute;
-  bottom: 20px;
-  left: 16px;
-  z-index: 5;
-}
