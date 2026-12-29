@@ -1,8 +1,21 @@
 /**
  * The CSAT tab of InboxSettings: how and when this inbox asks customers to rate an
- * agent's conversation. One master switch dims every row below it.
+ * agent's conversation (one master switch dims those rows), the Default CSAT's text,
+ * the reminder, and the variants that replace the default for matching chats.
  */
-import { useId } from 'react';
+import type { InboxType } from '../InboxesTable';
+import { LabelRows, MessageRow } from './CsatContentRows';
+import { CsatVariantsSection, type CsatVariantsProps } from './CsatVariantsSection';
+import {
+  QUESTION_MAX,
+  builtInContent,
+  contentErrors,
+  questionLength,
+  type CsatContent,
+  type CsatLabels,
+  type CsatVariant,
+  type RatingScale,
+} from './csatVariants';
 import {
   DurationSection,
   RadioRow,
@@ -17,7 +30,7 @@ export interface InboxCsat {
   enabled: boolean;
   format: 'link' | 'embedded';
   sendingType: 'automatic' | 'agent';
-  ratingScale: '2' | '3' | '5';
+  ratingScale: RatingScale;
   /** Also send the survey when a conversation was auto resolved. */
   sendWhenAutoResolved: boolean;
   /** Also send the survey during out-of-office hours. */
@@ -25,7 +38,22 @@ export interface InboxCsat {
   message: string;
   /** Nudges a customer who hasn't answered the survey. */
   reminder: { enabled: boolean; delay: InboxDuration; message: string };
+  /** Embedded CSAT only: asked after a rating, then the closing message. */
+  feedbackPrompt: string;
+  thankYou: string;
+  /** Kept per scale, so switching the scale and back loses nothing. */
+  labels: Record<RatingScale, CsatLabels>;
+  variants: CsatVariant[];
 }
+
+/** The Default CSAT's text, in the shape a variant replaces. */
+export const defaultContent = (csat: InboxCsat): CsatContent => ({
+  message: csat.message,
+  reminderMessage: csat.reminder.message,
+  feedbackPrompt: csat.feedbackPrompt,
+  thankYou: csat.thankYou,
+  labels: csat.labels[csat.ratingScale],
+});
 
 const FORMATS: Choice<InboxCsat['format']>[] = [
   { value: 'link', label: 'Link-based' },
@@ -47,13 +75,52 @@ const SCALES: Choice<InboxCsat['ratingScale']>[] = [
   { value: '5', label: '5 stars' },
 ];
 
-export function CsatTab({ value, onChange }: { value: InboxCsat; onChange: (next: InboxCsat) => void }) {
-  const messageId = useId();
-  const reminderMessageId = useId();
+/** Why the server would reject these CSAT settings, keyed by field. Only what's on screen counts. */
+export function csatProblems(csat: InboxCsat, channel: InboxType): Record<string, string> {
+  if (!csat.enabled) return {};
+  const scale = csat.ratingScale;
+  // Whatever is left empty falls back to the built-in text, so only what's typed can be wrong.
+  const all = contentErrors(defaultContent(csat), scale, channel, { optional: true, fallback: builtInContent(scale).labels });
+  const buttons = csat.format === 'embedded' && channel !== 'email';
+  const errors = Object.fromEntries(
+    Object.entries(all).filter(([key]) => buttons || key === 'message' || key === 'reminderMessage'),
+  );
+  if (!csat.reminder.enabled) {
+    delete errors.reminderMessage;
+    return errors;
+  }
+  if (!csat.reminder.message.trim()) errors.reminderMessage = 'Enter a value. The reminder needs a message.';
+  // The server's limits: 1 day on WhatsApp, whose replies close after that, and 3 days elsewhere.
+  const { days, hours, minutes } = csat.reminder.delay;
+  const delayMinutes = days * 1440 + hours * 60 + minutes;
+  const maxDays = channel === 'whatsapp' ? 1 : 3;
+  if (!(delayMinutes > 0 && delayMinutes <= maxDays * 1440))
+    errors.delay = `Use 1 minute to ${maxDays === 1 ? '1 day' : `${maxDays} days`}.`;
+  return errors;
+}
+
+export function CsatTab({
+  value,
+  channel,
+  onChange,
+  variants,
+}: {
+  value: InboxCsat;
+  channel: InboxType;
+  onChange: (next: InboxCsat) => void;
+  variants?: CsatVariantsProps;
+}) {
   const off = !value.enabled;
   const reminder = value.reminder;
+  const scale = value.ratingScale;
   const set = (patch: Partial<InboxCsat>) => onChange({ ...value, ...patch });
   const setReminder = (patch: Partial<InboxCsat['reminder']>) => set({ reminder: { ...reminder, ...patch } });
+  // Email gets neither rating buttons nor variants.
+  const buttons = value.format === 'embedded' && channel !== 'email';
+  const scaleLocked = value.variants.some((v) => v.on);
+  const builtIn = builtInContent(scale);
+  const errors = csatProblems(value, channel);
+  const orBuiltIn = (mine: string, theirs: string) => (mine.trim() ? undefined : theirs);
   return (
     <>
       <section className="lc-inbs__group" aria-label="Agent CSAT">
@@ -81,10 +148,13 @@ export function CsatTab({ value, onChange }: { value: InboxCsat; onChange: (next
           />
           <RadioRow
             label="CSAT rating scale"
-            description="The scale customers use to rate their experience."
+            description={
+              scaleLocked ? 'Turn all variants off to change the scale.' : 'The scale customers use to rate their experience.'
+            }
             choices={SCALES}
-            value={value.ratingScale}
+            value={scale}
             off={off}
+            locked={scaleLocked}
             onChange={(ratingScale) => set({ ratingScale })}
           />
           <SwitchRow
@@ -101,20 +171,56 @@ export function CsatTab({ value, onChange }: { value: InboxCsat; onChange: (next
             off={off}
             onChange={(sendOutOfOffice) => set({ sendOutOfOffice })}
           />
-          <div className="lc-inbs__row" data-disabled={off}>
-            <div className="lc-inbs__row-label">
-              <label className="lc-inbs__label" htmlFor={messageId}>Custom CSAT message</label>
-              <p className="lc-inbs__row-desc">Shown to customers with the survey.</p>
-            </div>
-            <textarea
-              id={messageId}
-              className="lc-inbs__input lc-inbs__textarea"
-              rows={4}
-              value={value.message}
-              disabled={off}
-              onChange={(e) => set({ message: e.currentTarget.value })}
-            />
-          </div>
+        </div>
+      </section>
+
+      <section className="lc-inbs__group" aria-label="Default CSAT">
+        <SectionHeading title="Default CSAT" description="What customers get when no variant matches." />
+        <div className="lc-inbs__table">
+          <MessageRow
+            label="Custom CSAT message"
+            description={`Shown to customers with the survey.${buttons ? ' With no name to show, they see “our team” or “there”.' : ''}`}
+            value={value.message}
+            off={off}
+            error={errors.message}
+            fallback={orBuiltIn(value.message, builtIn.message)}
+            count={questionLength(value.message)}
+            max={QUESTION_MAX}
+            variables={buttons}
+            onChange={(message) => set({ message })}
+          />
+          {buttons && (
+            <>
+              <MessageRow
+                label="Feedback prompt"
+                description="Asks for more detail after a rating."
+                value={value.feedbackPrompt}
+                off={off}
+                error={errors.feedbackPrompt}
+                fallback={orBuiltIn(value.feedbackPrompt, builtIn.feedbackPrompt)}
+                onChange={(feedbackPrompt) => set({ feedbackPrompt })}
+              />
+              <MessageRow
+                label="Thank-you message"
+                description="Closes the survey."
+                value={value.thankYou}
+                off={off}
+                error={errors.thankYou}
+                fallback={orBuiltIn(value.thankYou, builtIn.thankYou)}
+                onChange={(thankYou) => set({ thankYou })}
+              />
+              <LabelRows
+                scale={scale}
+                channel={channel}
+                value={value.labels[scale]}
+                errors={errors}
+                fallback={builtIn.labels}
+                whenEmpty
+                off={off}
+                onChange={(labels) => set({ labels: { ...value.labels, [scale]: labels } })}
+              />
+            </>
+          )}
         </div>
       </section>
 
@@ -125,23 +231,22 @@ export function CsatTab({ value, onChange }: { value: InboxCsat; onChange: (next
         rows={REMINDER_DELAY}
         values={{ delay: reminder.delay }}
         onChange={({ delay }) => setReminder({ delay })}
+        errors={{ delay: errors.delay }}
       >
-        <div className="lc-inbs__row" data-disabled={!reminder.enabled}>
-          <div className="lc-inbs__row-label">
-            <label className="lc-inbs__label" htmlFor={reminderMessageId}>CSAT reminder message</label>
-            <p className="lc-inbs__row-desc">Sent with the reminder to customers who haven't rated yet.</p>
-          </div>
-          <textarea
-            id={reminderMessageId}
-            className="lc-inbs__input lc-inbs__textarea"
-            rows={4}
-            placeholder="CSAT reminder message"
-            value={reminder.message}
-            disabled={!reminder.enabled}
-            onChange={(e) => setReminder({ message: e.currentTarget.value })}
-          />
-        </div>
+        <MessageRow
+          label="CSAT reminder message"
+          description="Sent with the reminder to customers who haven't rated yet."
+          value={reminder.message}
+          off={!reminder.enabled}
+          variables={buttons}
+          error={errors.reminderMessage}
+          onChange={(message) => setReminder({ message })}
+        />
       </DurationSection>
+
+      {variants && channel !== 'email' && (
+        <CsatVariantsSection {...variants} csat={value} onChange={(next) => set({ variants: next })} />
+      )}
     </>
   );
 }
