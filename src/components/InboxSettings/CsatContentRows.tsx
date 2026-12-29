@@ -1,19 +1,24 @@
 /**
- * The text rows a CSAT is made of, shared by the Default CSAT (on the tab) and a variant's page:
- * message boxes, and a title (plus description, for WhatsApp lists) per rating.
+ * The text rows a CSAT is made of: message boxes, and a title (plus description, for WhatsApp
+ * lists) per rating. `CsatContentSections` is the whole text of a variant or CSAT configuration.
  */
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { Button } from '../Button';
 import {
   DESCRIPTION_MAX,
   LIST_TEXTS,
+  QUESTION_MAX,
   SCALE_RATINGS,
   VARIABLES,
+  fillEmpty,
+  questionLength,
   titleMax,
   usesList,
+  type CsatContent,
   type CsatLabels,
   type RatingScale,
 } from './csatVariants';
+import { SectionHeading } from './InboxSettingsSections';
 
 interface FieldProps {
   value: string;
@@ -25,7 +30,7 @@ interface FieldProps {
 }
 
 /** Error on the left, character count on the right, then the default text. */
-function FieldNotes({ id, error, count, max, fallback }: { id: string; error?: string; count?: number; max?: number; fallback?: string }) {
+export function FieldNotes({ id, error, count, max, fallback }: { id: string; error?: string; count?: number; max?: number; fallback?: string }) {
   return (
     <div id={id} className="lc-inbs__notes">
       {(error || max) && (
@@ -217,6 +222,107 @@ export function LabelRows({
             ))}
           </div>
         </div>
+      )}
+    </>
+  );
+}
+
+/** Every text of a survey that needs all of them: the messages, then the rating labels. */
+export function CsatContentSections({
+  content,
+  scale,
+  channel,
+  errors,
+  fallback,
+  messagesDescription,
+  labelsDescription = 'What customers see for each rating.',
+  before,
+  buttons = true,
+  onChange,
+}: {
+  content: CsatContent;
+  scale: RatingScale;
+  channel: string;
+  errors: Record<string, string>;
+  /** The default text shown under each field, and copied by the button. */
+  fallback: CsatContent;
+  messagesDescription: string;
+  labelsDescription?: string;
+  /** Rows above the messages, e.g. the rating scale. */
+  before?: ReactNode;
+  /** A link-based survey has no rating buttons, so only the question and reminder. */
+  buttons?: boolean;
+  onChange: (patch: Partial<CsatContent>) => void;
+}) {
+  return (
+    <>
+      <section className="lc-inbs__group" aria-label="Messages">
+        <SectionHeading
+          title="Messages"
+          description={messagesDescription}
+          action={
+            <Button variant="default" size="sm" textTransform="none" onClick={() => onChange(fillEmpty(content, fallback))}>
+              Copy default text to empty fields
+            </Button>
+          }
+        />
+        <div className="lc-inbs__table">
+          {before}
+          <MessageRow
+            label="Question"
+            description="Asks for the rating. Each variable counts as 100 characters. With no name to show, customers see “our team” or “there”."
+            value={content.message}
+            error={errors.message}
+            fallback={fallback.message}
+            count={questionLength(content.message)}
+            max={QUESTION_MAX}
+            onChange={(message) => onChange({ message })}
+          />
+          <MessageRow
+            label="Reminder"
+            description="Sent if the customer hasn't rated yet."
+            value={content.reminderMessage}
+            error={errors.reminderMessage}
+            fallback={fallback.reminderMessage}
+            onChange={(reminderMessage) => onChange({ reminderMessage })}
+          />
+          {buttons && (
+            <>
+              <MessageRow
+                label="Feedback prompt"
+                description="Asks for more detail after a rating."
+                value={content.feedbackPrompt}
+                error={errors.feedbackPrompt}
+                fallback={fallback.feedbackPrompt}
+                onChange={(feedbackPrompt) => onChange({ feedbackPrompt })}
+              />
+              <MessageRow
+                label="Thank-you message"
+                description="Closes the survey."
+                value={content.thankYou}
+                error={errors.thankYou}
+                fallback={fallback.thankYou}
+                onChange={(thankYou) => onChange({ thankYou })}
+              />
+            </>
+          )}
+        </div>
+      </section>
+
+      {buttons && (
+        <section className="lc-inbs__group" aria-label="Rating labels">
+          <SectionHeading title="Rating labels" description={labelsDescription} />
+          <div className="lc-inbs__table">
+            <LabelRows
+              scale={scale}
+              channel={channel}
+              value={content.labels}
+              errors={errors}
+              fallback={fallback.labels}
+              onChange={(labels) => onChange({ labels })}
+            />
+          </div>
+        </section>
       )}
     </>
   );

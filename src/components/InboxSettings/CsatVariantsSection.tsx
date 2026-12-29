@@ -99,7 +99,13 @@ export function CsatVariantsSection({
   onRetry,
   onGoToCustomFields,
   returnedFrom,
-}: CsatVariantsProps & { csat: InboxCsat; onChange: (variants: CsatVariant[]) => void }) {
+  savedWithPage = false,
+}: CsatVariantsProps & {
+  csat: InboxCsat;
+  onChange: (variants: CsatVariant[]) => void;
+  /** Changes wait for the page's Save, as on a CSAT configuration, instead of applying at once. */
+  savedWithPage?: boolean;
+}) {
   // `open` is separate so the dialog keeps its variant's name while it closes.
   const [deleting, setDeleting] = useState<{ variant: CsatVariant; open: boolean } | null>(null);
   const closeDialog = () => setDeleting((d) => d && { ...d, open: false });
@@ -123,7 +129,11 @@ export function CsatVariantsSection({
     <section className="lc-inbs__group" aria-label="CSAT variants">
       <SectionHeading
         title="CSAT variants"
-        description={`Sent instead of the Default CSAT when a chat matches. Changes to variants save right away, without Update.${why}`}
+        description={
+          savedWithPage
+            ? `Sent instead of this survey when a chat matches. Changes are saved when you press Save.${why}`
+            : `Sent instead of any other survey when a chat matches. Changes to variants save right away, without Update.${why}`
+        }
         isNew
         action={
           ready && !readOnly && (
@@ -168,7 +178,7 @@ export function CsatVariantsSection({
         open={!!deleting?.open}
         onClose={closeDialog}
         title={`Delete the ${deleting?.variant.name ?? ''} variant?`}
-        description="Chats that match it get the Default CSAT from now on. Surveys already sent are not changed."
+        description={`Chats that match it get the usual survey ${savedWithPage ? 'once you save' : 'from now on'}. Surveys already sent are not changed.`}
         footer={
           <>
             <Button variant="default" onClick={closeDialog}>Cancel</Button>

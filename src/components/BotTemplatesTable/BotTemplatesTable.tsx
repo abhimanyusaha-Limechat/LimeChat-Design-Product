@@ -26,6 +26,7 @@ import {
   useTableSort,
 } from '../DataTable';
 import { Icon } from '../icons';
+import type { IconName } from '../iconPaths';
 import { useDragReorder } from './useDragReorder';
 import { useTreeDrag } from './useTreeDrag';
 import type { DropTarget } from '../SettingsScreen/tagTree';
@@ -44,6 +45,8 @@ export interface BotTemplateRow {
   scope: BotTemplateScope;
   /** Files only — tints the subtitle (status line): red for failed, amber for partial. */
   status?: 'failed' | 'partial';
+  /** CSAT configurations — a decorative icon before the name; a column says the same in words. */
+  icon?: IconName;
   /** Custom fields — data type, e.g. "Text", "Date". Shown in the Type column. */
   kind?: string;
   /** Canned responses — shows a leading "T" (text) or photo (image) badge before the name. */
@@ -193,9 +196,14 @@ const nameColumn = (header = 'Name', { avatar = false, desc = true, onViewDetail
         </Avatar>
       )}
       {row.mediaType && <MediaTypeBadge mediaType={row.mediaType} />}
+      {row.icon && (
+        <span className="lc-bt__row-icon" aria-hidden="true">
+          <Icon name={row.icon} />
+        </span>
+      )}
       <div className="lc-bt__name-block">
         <span className="lc-bt__name-line">
-          <span className="lc-bt__name">{row.name}</span>
+          <span className="lc-bt__name" title={row.name}>{row.name}</span>
           {row.mandatory && (
             <span className="lc-bt__badge" data-tone="danger">
               Mandatory
@@ -212,7 +220,7 @@ const nameColumn = (header = 'Name', { avatar = false, desc = true, onViewDetail
         </span>
         {desc && (
           <span className="lc-bt__desc-row">
-            <span className="lc-bt__desc" data-status={row.status}>{row.description}</span>
+            <span className="lc-bt__desc" data-status={row.status} title={row.description}>{row.description}</span>
             {row.status && onViewDetails && (
               <button type="button" className="lc-bt__link" onClick={() => onViewDetails(row)}>
                 View details
@@ -297,6 +305,7 @@ const TABLE_LABEL: Record<NonNullable<BotTemplatesTableProps['variant']>, string
   tags: 'Tags',
   fields: 'Custom fields',
   contacts: 'Contacts',
+  csat: 'Configurations',
 };
 
 const columnsFor = (
@@ -316,6 +325,8 @@ const columnsFor = (
     }
     case 'agents':
       return [nameColumn('Name', { avatar: true }), COLUMNS.role, COLUMNS.inboxes];
+    case 'csat':
+      return [nameColumn(), COLUMNS.kind, { ...COLUMNS.scopes, header: 'Assigned to' }];
     case 'contacts':
       return [nameColumn('Name', { avatar: true }), COLUMNS.phone, COLUMNS.tickets];
     case 'teams':
@@ -356,7 +367,7 @@ export interface BotTemplatesTableProps {
   /** Single-select chip filter shown beside the tabs. */
   chipFilter?: { options: { id: string; label: string }[]; value: string; onChange: (id: string) => void };
   /** "variables" relabels Name → "Variable name" ("files" → "Name", value column "Size", no search chevron) and drops the Type / Usecases / Industries columns and their filters. */
-  variant?: 'templates' | 'variables' | 'collaborators' | 'files' | 'industries' | 'agents' | 'teams' | 'rules' | 'tags' | 'fields' | 'contacts';
+  variant?: 'templates' | 'variables' | 'collaborators' | 'files' | 'industries' | 'agents' | 'teams' | 'rules' | 'tags' | 'fields' | 'contacts' | 'csat';
   /** Optional segmented control rendered left of the search (e.g. System / Bot / Flows). */
   tabs?: { id: string; label: string }[];
   activeTab?: string;
@@ -452,7 +463,7 @@ export function BotTemplatesTable({
 }: BotTemplatesTableProps) {
   const isFiles = variant === 'files';
   const isVariables = variant === 'variables' || isFiles;
-  const canClone = variant === 'templates' || isVariables || variant === 'rules';
+  const canClone = variant === 'templates' || isVariables || variant === 'rules' || variant === 'csat';
   // No row handlers (e.g. Contacts) means no ⋯ menu.
   const hasRowMenu = !!(onRowEdit || onRowClone || onRowDelete);
   const columns = columnsFor(variant, showUseCases, webSource, onViewDetails);
@@ -551,7 +562,7 @@ export function BotTemplatesTable({
               value={searchValue}
               onChange={(e) => onSearchChange?.(e.currentTarget.value)}
             />
-            {!isFiles && variant !== 'agents' && variant !== 'teams' && variant !== 'contacts' && <InboxIcon name="chevron-down" className="lc-bt__search-chevron" />}
+            {!isFiles && variant !== 'agents' && variant !== 'teams' && variant !== 'contacts' && variant !== 'csat' && <InboxIcon name="chevron-down" className="lc-bt__search-chevron" />}
           </div>
           )}
           {onInvite && <Button onClick={onInvite}>Invite</Button>}

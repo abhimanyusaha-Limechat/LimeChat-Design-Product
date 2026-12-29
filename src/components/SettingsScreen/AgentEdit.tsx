@@ -50,7 +50,16 @@ function NumberRow({ label, description, value, onChange }: {
   );
 }
 
-export function AgentEdit({ agent, onChange }: { agent: BotTemplateRow; onChange: (patch: AgentPatch) => void }) {
+export function AgentEdit({
+  agent,
+  onChange,
+  csatSurvey,
+}: {
+  agent: BotTemplateRow;
+  onChange: (patch: AgentPatch) => void;
+  /** The CSAT configuration assigned to the agent; `name` is left out when there is none. */
+  csatSurvey: { name?: string; onOpen?: () => void; onBrowse: () => void };
+}) {
   const nameId = useId();
   // Kept as typed; the saved name only changes to a non-blank one so the list never shows an empty row.
   const [name, setName] = useState(agent.name);
@@ -205,6 +214,22 @@ export function AgentEdit({ agent, onChange }: { agent: BotTemplateRow; onChange
             value={agent.ticketLimit}
             onChange={(ticketLimit) => onChange({ ticketLimit })}
           />
+        </div>
+      </section>
+
+      <section className="lc-inbs__group" aria-label="CSAT">
+        <SectionHeading title="CSAT" description="What customers read when asked to rate this agent." />
+        <div className="lc-inbs__table">
+          <Row
+            label="CSAT survey"
+            description={csatSurvey.name ? 'A matching inbox variant still wins.' : "Uses each inbox's survey."}
+          >
+            <div>
+              <button type="button" className="lc-inbs__link" onClick={csatSurvey.onOpen ?? csatSurvey.onBrowse}>
+                {csatSurvey.name ?? 'CSAT configurations'}
+              </button>
+            </div>
+          </Row>
         </div>
       </section>
 

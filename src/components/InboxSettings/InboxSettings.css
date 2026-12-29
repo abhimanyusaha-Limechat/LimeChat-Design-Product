@@ -1639,3 +1639,148 @@
     justify-self: end;
   }
 }
+
+/* A line saying that something set elsewhere applies here, with a link to it. */
+.lc-inbs__notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--lc-inbs-border, var(--v3-grey-400));
+  border-radius: 6px;
+  background: var(--v3-white);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+/* A card holding a picker must let its list hang out below. */
+.lc-inbs__table--open {
+  overflow: visible;
+}
+
+/* A link inside a sentence, for the notice above. A button, since it changes the Screen. */
+.lc-inbs__link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--v3-green-primary-600);
+  text-decoration: underline;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* A name can be one long word. */
+.lc-inbs__link,
+.lc-inbs__notice {
+  overflow-wrap: anywhere;
+}
+
+/* The configurations list: long names must not widen it past its panel. */
+.lc-inbs-configs {
+  /* The settings column would otherwise size it to its longest name. */
+  align-self: stretch;
+  min-width: 0;
+}
+
+/* As wide as the fields above it. */
+.lc-inbs__targets.lc-tags-input {
+  width: 100%;
+  max-width: none;
+}
+
+/* Many or long assignments scroll inside the picker, so the survey below stays in reach. */
+.lc-inbs__targets .lc-tags-input__field {
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.lc-inbs__targets .lc-tags-input__pill {
+  max-width: 100%;
+  height: auto;
+  min-height: 22px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lc-inbs__fold summary {
+  padding: 8px 21px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lc-inbs__fold summary:focus-visible {
+  outline: 2px solid var(--v3-green-primary-600);
+  outline-offset: 2px;
+}
+
+/* A value that can't be changed, shown in a row where its control would be. */
+.lc-inbs__fixed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.lc-inbs__fixed svg {
+  width: 18px;
+  height: 18px;
+  color: var(--v3-grey-700);
+}
+
+/* The new-configuration dialog: one button per type. */
+.lc-inbs__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-inbs__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--v3-grey-400);
+  border-radius: 8px;
+  background: var(--v3-white);
+  font: inherit;
+  text-align: start;
+  color: var(--v3-text-dark);
+  cursor: pointer;
+}
+
+.lc-inbs__choice:hover {
+  border-color: var(--v3-green-primary-600);
+  background: var(--v3-green-primary-000);
+}
+
+.lc-inbs__choice:focus-visible {
+  outline: 2px solid var(--v3-green-primary-600);
+  outline-offset: 2px;
+}
+
+.lc-inbs__choice svg {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--v3-green-primary-600);
+}
+
+.lc-inbs__choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-inbs__choice-label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.lc-inbs__choice-desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--v3-text-light);
+}

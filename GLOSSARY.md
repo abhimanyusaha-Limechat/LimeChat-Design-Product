@@ -88,6 +88,20 @@ _Avoid_: Tokens (none exist yet for spacing or type)
 What an agent works with while one ticket is open: the reply draft, email recipients, Resolve status, assigned agent and team, message reactions, and the Commerce session. It starts fresh when the ticket changes; the details panel tab is not part of it.
 _Avoid_: Ticket state, conversation state
 
+## CSAT
+
+**Default CSAT**:
+The survey text set on an inbox's CSAT tab, sent when nothing more specific applies.
+_Avoid_: Base survey, fallback message
+
+**CSAT variant**:
+Survey text, held by an inbox or an Inbox configuration, for conversations whose custom field matches, such as one language.
+_Avoid_: Version, translation
+
+**CSAT configuration**:
+A named survey of one type (Inbox, Agent or Bot), assigned to any number of targets of that type. A target has at most one (ADR 0006).
+_Avoid_: CSAT template, profile, rule
+
 ## Commerce
 
 **Commerce session**:

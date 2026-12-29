@@ -82,9 +82,14 @@ export interface CsatTimeDelay {
 export type CsatTimeDelayField = keyof CsatTimeDelay;
 
 export interface BotCsatSettingsProps {
-  enabled: boolean;
-  onEnabledChange: (next: boolean) => void;
+  /** The master switch. Leave both out (a Bot CSAT configuration) to show the rows alone. */
+  enabled?: boolean;
+  onEnabledChange?: (next: boolean) => void;
+  /** Shown above the card. */
+  notice?: ReactNode;
   flows: Record<CsatFlowKey, boolean>;
+  /** Why the chosen flows can't be saved. */
+  flowsError?: string;
   onFlowChange: (key: CsatFlowKey, next: boolean) => void;
   ratingScale: CsatRatingScale;
   onRatingScaleChange: (next: CsatRatingScale) => void;
@@ -157,9 +162,11 @@ function TimeDelayFields({
 }
 
 export function BotCsatSettings({
-  enabled,
+  enabled = true,
   onEnabledChange,
+  notice,
   flows,
+  flowsError,
   onFlowChange,
   ratingScale,
   onRatingScaleChange,
@@ -169,11 +176,13 @@ export function BotCsatSettings({
   onReminderDelayChange,
 }: BotCsatSettingsProps) {
   const titleId = useId();
+  const flowsErrorId = useId();
 
   return (
     <div className="lc-csat">
-      <section className="lc-csat__group" aria-labelledby={titleId}>
-        <button
+      {notice}
+      <section className="lc-csat__group" aria-labelledby={onEnabledChange && titleId} aria-label={onEnabledChange ? undefined : 'Bot CSAT'}>
+        {onEnabledChange && <button
           type="button"
           role="switch"
           aria-checked={enabled}
@@ -190,7 +199,7 @@ export function BotCsatSettings({
           <span className="lc-csat__switch-track" data-checked={enabled} aria-hidden="true">
             <span className="lc-csat__switch-thumb" />
           </span>
-        </button>
+        </button>}
 
         <div className="lc-csat__table" data-disabled={!enabled}>
           <Row label="Flows" description="Bot flows that send the survey once resolved.">
@@ -201,6 +210,8 @@ export function BotCsatSettings({
                     type="checkbox"
                     checked={flows[key]}
                     disabled={!enabled}
+                    aria-invalid={flowsError ? true : undefined}
+                    aria-describedby={flowsError ? flowsErrorId : undefined}
                     onChange={(e) => onFlowChange(key, e.currentTarget.checked)}
                   />
                   <span className="lc-csat__checkbox-box" data-checked={flows[key]}>
@@ -210,6 +221,11 @@ export function BotCsatSettings({
                 </label>
               ))}
             </div>
+            {flowsError && (
+              <p id={flowsErrorId} className="lc-csat__error">
+                {flowsError}
+              </p>
+            )}
           </Row>
 
           <Row label="Rating scale" description="The scale customers use to rate their experience.">

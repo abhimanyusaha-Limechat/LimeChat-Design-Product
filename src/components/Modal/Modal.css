@@ -703,3 +703,9 @@
 .lc-modal__input[aria-invalid='true'] {
   border-color: var(--v3-warning-red-medium);
 }
+
+/* A name in a title or description can be one long word. */
+.lc-modal__title,
+.lc-modal__description {
+  overflow-wrap: anywhere;
+}

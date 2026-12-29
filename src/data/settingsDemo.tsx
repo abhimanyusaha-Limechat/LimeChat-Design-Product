@@ -510,6 +510,21 @@ const inboxDetail = (type: InboxRowData['type'], name: string, i: number) => {
   }
 };
 
+/** Bots are known by name: there is no bot id in the prototype. */
+export const BOT_NAMES = [
+  'Sales Bot',
+  'FAQ',
+  'Order Tracking Assistant',
+  'Billing Helper',
+  'Onboarding Concierge',
+  'VIP Support',
+  'Lead Qualifier',
+  'Appointment Scheduler',
+  'Feedback Bot',
+  'Returns & Refunds Assistant',
+  'Multilingual Support Bot',
+];
+
 export const DEMO_INBOXES: InboxRowData[] = INBOX_NAMES.map((name, i) => {
   const type = INBOX_TYPES[i % INBOX_TYPES.length];
   // Demo: one inbox mid-setup and one failing, to show both badges.

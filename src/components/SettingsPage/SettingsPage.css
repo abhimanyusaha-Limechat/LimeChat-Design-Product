@@ -493,3 +493,8 @@
   outline: 2px solid var(--lc-sp-primary);
   outline-offset: 1px;
 }
+
+/* A title that is a user's name for something can be one long word. */
+.lc-sp__title {
+  overflow-wrap: anywhere;
+}

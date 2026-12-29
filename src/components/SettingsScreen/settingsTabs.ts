@@ -30,6 +30,7 @@ export const HELPDESK_SETTINGS_TABS: SettingsTab[] = [
   { id: 'data-security', label: 'Data security' },
   { id: 'hd-integration', label: 'Integration' },
   { id: 'products', label: 'Products' },
+  { id: 'csat', label: 'CSAT configurations' },
   { id: 'bot-csat', label: 'Bot CSAT' },
   { id: 'billing', label: 'Billing' },
 ];
@@ -159,6 +160,11 @@ export const SETTINGS_COPY: Record<string, { title: string; description: string 
   products: {
     title: 'Products',
     description: 'Manage the product catalog referenced across tickets and conversations.',
+  },
+  csat: {
+    title: 'CSAT configurations',
+    description:
+      'Named satisfaction surveys you can assign to inboxes, agents or bots. Anything without one keeps its current CSAT settings.',
   },
   'bot-csat': {
     title: 'Bot CSAT',

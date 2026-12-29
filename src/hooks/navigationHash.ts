@@ -30,6 +30,8 @@ export type Screen = {
   inbox: string;
   /** The CSAT variant open on that inbox, by id, or 'new'; '' when the inbox's tabs show. */
   csatVariant: string;
+  /** The CSAT configuration open on Helpdesk Settings → CSAT configurations, by id, or 'new-<type>'; '' when the list shows. */
+  csatConfig: string;
   /** The agent being edited, by id (Helpdesk Settings → Agents, or Automation → Agents); '' when the list shows. */
   agent: string;
   /** The task being edited, by id (Automation → Tasks); '' when the list shows. */
@@ -51,7 +53,7 @@ export type Screen = {
   userSettings: UserSettingsTab | null;
 };
 
-const DEFAULTS = { view: 'list', manageIndustries: false, integration: '', inbox: '', csatVariant: '', agent: '', task: '', team: '', rule: '', changePlan: false, report: '', ticket: TICKETS[0].id, userSettings: null } as const;
+const DEFAULTS = { view: 'list', manageIndustries: false, integration: '', inbox: '', csatVariant: '', csatConfig: '', agent: '', task: '', team: '', rule: '', changePlan: false, report: '', ticket: TICKETS[0].id, userSettings: null } as const;
 
 /** The rows that have an edit page, by Settings tab. */
 const RULE_ROWS_BY_TAB: Record<string, { id: string }[]> = {
@@ -142,6 +144,11 @@ export function toScreen(fields: { product: string; selected: string } & Partial
       onSettings && tab === 'inboxes' && DEMO_INBOXES.some((i) => i.id === fields.inbox) && typeof fields.csatVariant === 'string'
         ? fields.csatVariant
         : DEFAULTS.csatVariant,
+    // Not checked against the demo configurations, for the same reason as variants.
+    csatConfig:
+      onSettings && product === 'helpdesk' && tab === 'csat' && typeof fields.csatConfig === 'string'
+        ? fields.csatConfig
+        : DEFAULTS.csatConfig,
     agent:
       (onSettings && product === 'helpdesk' && tab === 'agents' && DEMO_AGENTS.some((a) => a.id === fields.agent)) ||
       (product === 'automation' && selected === 'agents' && AGENTS.some((a) => a.id === fields.agent))
@@ -188,6 +195,7 @@ export function parseHash(hash: string): Screen {
     integration: params.get('integration'),
     inbox: params.get('inbox'),
     csatVariant: params.get('variant'),
+    csatConfig: params.get('config'),
     agent: params.get('agent'),
     task: params.get('task'),
     team: params.get('team'),
@@ -210,6 +218,7 @@ export function toHash(screen: Screen) {
   if (screen.integration) params.set('integration', screen.integration);
   if (screen.inbox) params.set('inbox', screen.inbox);
   if (screen.csatVariant) params.set('variant', screen.csatVariant);
+  if (screen.csatConfig) params.set('config', screen.csatConfig);
   if (screen.agent) params.set('agent', screen.agent);
   if (screen.task) params.set('task', screen.task);
   if (screen.team) params.set('team', screen.team);
@@ -226,7 +235,7 @@ export function toHash(screen: Screen) {
   return `#/${screen.product}/${screen.selected}${query ? `?${query}` : ''}`;
 }
 
-const KNOWN_PARAMS = ['view', 'tab', 'flow', 'industries', 'integration', 'inbox', 'variant', 'agent', 'task', 'team', 'rule', 'plans', 'state', 'report', 'ticket', 'user'];
+const KNOWN_PARAMS = ['view', 'tab', 'flow', 'industries', 'integration', 'inbox', 'variant', 'config', 'agent', 'task', 'team', 'rule', 'plans', 'state', 'report', 'ticket', 'user'];
 
 /** The hash with unknown query parameters removed, to compare against `toHash`. */
 export function withoutUnknownParams(hash: string) {
