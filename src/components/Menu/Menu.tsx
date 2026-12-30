@@ -161,12 +161,6 @@ export function Menu({
       const trigger = triggerRef.current;
       const active = document.activeElement;
       const inMenu = !!menu && menu.contains(active);
-      if (e.key === 'Escape') {
-        setOpen(false);
-        // Focus was inside the menu, which is about to go: hand it back rather than lose it.
-        if (inMenu) trigger?.focus();
-        return;
-      }
       // The rest are the menu's keys only while focus is in it or on its trigger.
       if (!menu || !(inMenu || active === trigger)) return;
       const onItem = inMenu && !!active?.matches(MENU_ITEMS);
@@ -191,9 +185,19 @@ export function Menu({
         trigger?.focus();
       }
     };
+    // Caught on the way down and stopped, so Escape closes this menu and not the dialog it is in.
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setOpen(false);
+      // Focus was inside the menu, which is about to go: hand it back rather than lose it.
+      if (menuRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+    };
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onEscape, true);
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      document.removeEventListener('keydown', onEscape, true);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };

@@ -1,40 +1,145 @@
 /**
- * TicketsBulkModifyModal — field-label overrides + selected-count badge.
+ * TicketsBulkModifyModal — field grid, custom field rows and selected-count badge.
  */
-.lc-tbm-row {
-  display: flex;
-  gap: 16px;
+/* Custom fields can outgrow a short window, so the whole card scrolls. */
+.lc-tbm {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
 }
-.lc-tbm-row .lc-select {
-  flex: 1 1 0;
-}
-
-.lc-tbm-field {
-  --lc-select-label: var(--v3-text-dark);
-}
-.lc-select[data-size='sm'].lc-tbm-field {
+/* Labels match the modal's own fields. */
+.lc-tbm .lc-select,
+.lc-tbm-actions {
   --label-fz: 12px;
   --label-lh: 16px;
 }
-
-.lc-tbm-select-trigger {
-  width: 100%;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lc-tbm-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  padding: 1px 6px;
-  border-radius: 100px;
-  background: var(--v3-green-primary);
+  min-width: 23px;
+  height: 18px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border-radius: var(--v3-radius-2xs);
+  background: var(--v3-green-primary-600);
   color: var(--v3-white);
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
+}
+
+.lc-tbm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.lc-tbm-tags {
+  grid-column: span 2;
+}
+.lc-tbm-actions {
+  --lc-select-label: var(--v3-text-dark);
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.lc-tbm-star {
+  fill: currentColor;
+}
+
+/* --- Custom fields ------------------------------------------------------- */
+.lc-tbm-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lc-tbm .lc-tbm-field-picker {
+  width: calc((200% - 16px) / 3); /* two of the grid's three columns, like Assign Tags */
+}
+.lc-tbm-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--v3-radius-2xs);
+  background: var(--v3-grey-100);
+}
+.lc-tbm-field-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Each level steps in from the one above, keeping the right edges aligned. */
+.lc-tbm-field-levels > .lc-select {
+  width: auto;
+}
+.lc-tbm-field-levels > :nth-child(2) {
+  margin-left: 24px;
+}
+.lc-tbm-field-levels > :nth-child(3) {
+  margin-left: 48px;
+}
+.lc-tbm-field-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 20px; /* the field label's height, so the bin lines up with the first dropdown */
+  padding: 0;
+  border: 0;
+  border-radius: var(--v3-radius-2xs);
+  background: transparent;
+  color: var(--v3-grey-700);
+  cursor: pointer;
+}
+.lc-tbm-field-remove:hover {
+  background: var(--v3-grey-300);
+}
+.lc-tbm-field-remove:focus-visible {
+  outline: 2px solid var(--v3-green-primary);
+}
+.lc-tbm-field-remove svg {
+  width: 18px;
+  height: 18px;
+}
+.lc-tbm-field-overwrite {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.lc-tbm-field-overwrite .lc-modal__checkbox-block {
+  width: auto;
+}
+.lc-tbm-field-overwrite .lc-modal__checkbox-label {
+  font-weight: 400;
+  color: var(--v3-text-dark);
+}
+.lc-tbm-field-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-tbm-footer {
+  margin-top: 8px;
+}
+.lc-tbm-clear {
+  margin-right: auto;
+}
+
+@media (max-width: 600px) {
+  .lc-tbm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-tbm-tags {
+    grid-column: auto;
+  }
+  .lc-tbm .lc-tbm-field-picker {
+    width: 100%;
+  }
 }
