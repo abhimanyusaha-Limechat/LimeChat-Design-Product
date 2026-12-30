@@ -101,8 +101,8 @@ export interface TicketsSectionProps extends HTMLAttributes<HTMLDivElement> {
   activeTab?: string;
   onTabChange?: (id: string) => void;
   sortLabel?: string;
-  sortOptions?: readonly string[];
-  onSortChange?: (option: string) => void;
+  sortOptions?: readonly TicketsSortOption[];
+  onSortChange?: (option: TicketsSortOption) => void;
   children?: ReactNode;
   /** Renders a secondary "Load more" CTA below the last row when set. */
   onLoadMore?: () => void;
@@ -203,6 +203,7 @@ export const TicketsSection = forwardRef<HTMLDivElement, TicketsSectionProps>(fu
             <SearchIcon />
             <input
               type="text"
+              aria-label="Search in Tickets"
               placeholder="Search in Tickets"
               value={searchValue}
               onChange={(e) => onSearchChange?.(e.currentTarget.value)}
@@ -308,12 +309,12 @@ export const TicketsSection = forwardRef<HTMLDivElement, TicketsSectionProps>(fu
 
       {selectedCount != null && (
         <div className="lc-tickets-section__selection-bar">
-          <TicketRowCheckbox checked={allSelected} onChange={(next) => onSelectAllChange?.(next)} />
+          <TicketRowCheckbox label="Select all tickets" checked={allSelected} onChange={(next) => onSelectAllChange?.(next)} />
           <span className="lc-tickets-section__selection-label">
             Select All <span className="lc-tickets-section__selection-count">{selectedCount}</span>
           </span>
           <Button variant="filled" color="primary" size="xs" textTransform="none" onClick={onModify}>
-            MODIFY
+            Modify
           </Button>
         </div>
       )}

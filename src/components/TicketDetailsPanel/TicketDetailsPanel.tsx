@@ -34,6 +34,7 @@ import { CartPanel } from '../CartPanel';
 import { CommerceProvider, useCommerce, type CommerceView } from '../../context/CommerceContext';
 import { Modal, ModalTextarea, ModalCheckbox } from '../Modal';
 import { Button } from '../Button';
+import { CascadingSelect, type CascadingOption } from '../CascadingSelect';
 import './TicketDetailsPanel.css';
 import { iconProps } from '../iconProps';
 import { Icon, ChevronDownIcon, CloseIcon as TagCloseIcon, TrashIcon } from '../icons';
@@ -138,12 +139,8 @@ export interface TicketDetailsSectionItem {
 
 export type TicketFieldType = 'text' | 'date' | 'select' | 'cascading';
 
-export interface TicketFieldOption {
-  value: string;
-  label: string;
-  /** Next-level options — present only on `cascading` fields, up to 3 levels deep. */
-  children?: TicketFieldOption[];
-}
+/** `children` are present only on `cascading` fields, up to 3 levels deep. */
+export type TicketFieldOption = CascadingOption;
 
 export interface TicketDetailsField {
   id: string;
@@ -152,6 +149,8 @@ export interface TicketDetailsField {
   defaultValue?: string;
   /** Options for `select` and `cascading` fields. */
   options?: TicketFieldOption[];
+  /** Names the levels below the first on `cascading` fields. */
+  levelLabels?: string[];
 }
 
 export type TicketDetailsSectionGroup = 'tickets' | 'tags' | 'fields';
@@ -360,45 +359,18 @@ function SelectField({ field }: { field: TicketDetailsField }) {
 /** Up to 3 chained dropdowns — picking a level reveals the next level's options. */
 function CascadingField({ field }: { field: TicketDetailsField }) {
   const [path, setPath] = useState<string[]>([]);
-  const level1 = field.options ?? [];
-  const level1Selected = level1.find((o) => o.value === path[0]);
-  const level2 = level1Selected?.children ?? [];
-  const level2Selected = level2.find((o) => o.value === path[1]);
-  const level3 = level2Selected?.children ?? [];
-
   return (
     <div className="lc-tdp__field">
       <span className="lc-tdp__field-label">{field.label}</span>
-      <div className="lc-tdp__cascade">
-        <NativeSelect
-          size="sm"
-          aria-label={field.label}
-          placeholder="Select…"
-          data={level1.map((o) => ({ value: o.value, label: o.label }))}
-          value={path[0] ?? ''}
-          onChange={(e) => setPath([e.currentTarget.value])}
-        />
-        {path[0] && level2.length > 0 && (
-          <NativeSelect
-            size="sm"
-            aria-label={`${field.label}: ${level1Selected?.label}`}
-            placeholder="Select…"
-            data={level2.map((o) => ({ value: o.value, label: o.label }))}
-            value={path[1] ?? ''}
-            onChange={(e) => setPath([path[0], e.currentTarget.value])}
-          />
-        )}
-        {path[1] && level3.length > 0 && (
-          <NativeSelect
-            size="sm"
-            aria-label={`${field.label}: ${level2Selected?.label}`}
-            placeholder="Select…"
-            data={level3.map((o) => ({ value: o.value, label: o.label }))}
-            value={path[2] ?? ''}
-            onChange={(e) => setPath([path[0], path[1], e.currentTarget.value])}
-          />
-        )}
-      </div>
+      <CascadingSelect
+        className="lc-tdp__cascade"
+        label={field.label}
+        levelLabels={field.levelLabels}
+        hideLabels
+        options={field.options ?? []}
+        path={path}
+        onChange={setPath}
+      />
     </div>
   );
 }
