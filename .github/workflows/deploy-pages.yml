@@ -1,8 +1,11 @@
 name: Deploy to GitHub Pages
 
+# One Pages site serves two builds: `main` at the root and the `staging` branch under /staging/.
+# Every deploy replaces the whole site, so a push to either branch rebuilds both.
+# Tests run only for the branch that was pushed.
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   workflow_dispatch:
 
 permissions:
@@ -18,21 +21,68 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out main (production)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod
+      - name: Check out staging
+        id: staging
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          path: staging
+        continue-on-error: ${{ github.ref_name != 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+          cache-dependency-path: |
+            prod/package-lock.json
+            staging/package-lock.json
+
+      - name: Install production
+        working-directory: prod
+        run: npm ci
+      - name: Test production
+        if: github.ref_name != 'staging'
+        working-directory: prod
+        run: npm test
+      - name: Build production
+        working-directory: prod
+        run: npm run build
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+      # A broken staging must not hold up production: outside a staging push these steps may fail,
+      # and the site then goes out without /staging/ until staging builds again.
+      - name: Install staging
+        if: steps.staging.outcome == 'success'
+        working-directory: staging
+        run: npm ci
+        continue-on-error: ${{ github.ref_name != 'staging' }}
+      - name: Test staging
+        if: github.ref_name == 'staging'
+        working-directory: staging
+        run: npm test
+      - name: Build staging
+        if: steps.staging.outcome == 'success'
+        working-directory: staging
+        run: |
+          npm run build
+          mv dist ../prod/dist/staging
+        env:
+          VITE_BASE: /LimeChat-Design-Product/staging/
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        continue-on-error: ${{ github.ref_name != 'staging' }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: prod/dist
 
   deploy:
     needs: build
