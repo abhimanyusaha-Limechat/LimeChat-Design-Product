@@ -7,7 +7,7 @@
 import { useCallback, useState } from 'react';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { HelpdeskTicketsPage } from '../HelpdeskTicketsPage';
-import { TicketsSection } from '../TicketsSection';
+import { TicketsSection, type TicketsSortOption } from '../TicketsSection';
 import { TicketListItem } from '../TicketListItem';
 import { TicketsBulkModifyModal } from '../TicketsBulkModifyModal';
 import { ConversationTopBar } from '../ConversationTopBar';
@@ -15,11 +15,14 @@ import { MessageBubble, type ReactionData } from '../MessageBubble';
 import { TicketComposer, type TicketComposerMode } from '../TicketComposer';
 import { EmailMessage, EmailComposerBar, EmailForwardComposer, type EmailRecipientField } from '../EmailMessage';
 import { TicketDetailsPanel } from '../TicketDetailsPanel';
+import { TicketFiltersModal } from './TicketFiltersModal';
+import { DEFAULT_FILTERS, matchesFilters, sortTickets, summarize, type TicketFilters } from './ticketFilters';
 import { ConversationMessageRow, type MessageMenuAction } from './ConversationMessageRow';
 import { DEMO_CANNED, INBOX_NAMES } from '../../data/settingsDemo';
 import { type TemplateRowData } from '../TemplatesHomePage';
 import { useTemplateStressData } from './useTemplateStressData';
 import {
+  BULK_MODIFY_FIELDS,
   CONVERSATIONS,
   EMAIL_THREADS,
   SHOWCASE_MESSAGES,
@@ -116,21 +119,25 @@ export function TicketsScreen() {
   // List state.
   const [listTab, setListTab] = useState('queued');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState('Newly created');
-  const [status, setStatus] = useState('Open');
-  const [selectedInboxes, setSelectedInboxes] = useState<string[]>([]);
+  // Null until the agent sorts or filters: the list then keeps its own order and shows every ticket.
+  const [sort, setSort] = useState<TicketsSortOption | null>(null);
+  const [appliedFilters, setAppliedFilters] = useState<TicketFilters | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filters = appliedFilters ?? DEFAULT_FILTERS;
   const [selectMode, setSelectMode] = useState(false);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [bulkModifyOpen, setBulkModifyOpen] = useState(false);
   const [detailsTab, setDetailsTab] = useState(DETAILS_TABS[0]);
   const templates = useTemplateStressData();
 
-  // Selection only ever covers what the search shows.
-  const visible = TICKETS.filter((t) => ticketMatches(t, search));
+  // Selection only ever covers what the search and filters show.
+  const filtered = TICKETS.filter((t) => ticketMatches(t, search) && (!appliedFilters || matchesFilters(t, appliedFilters)));
+  const visible = sort ? sortTickets(filtered, sort) : filtered;
   const checkedVisible = visible.filter((t) => checkedIds.has(t.id));
-  const setCheckedAndExit = (next: Set<string>) => {
+  /** Checking a first ticket starts select mode; unchecking the last one leaves it. */
+  const updateChecked = (next: Set<string>) => {
     setCheckedIds(next);
-    if (next.size === 0) setSelectMode(false);
+    setSelectMode(next.size > 0);
   };
   const checkAllVisible = () => setCheckedIds(new Set(visible.map((t) => t.id)));
 
@@ -168,35 +175,30 @@ export function TicketsScreen() {
         conversationAlign={isEmail ? 'start' : 'end'}
         ticketsSection={
           <TicketsSection
-            status={status}
-            onStatusChange={setStatus}
+            status={filters.status}
+            onStatusChange={(status) => setAppliedFilters({ ...filters, status })}
             searchValue={search}
             onSearchChange={setSearch}
-            onFilterClick={() => alert('Filter tickets')}
+            onFilterClick={() => setFiltersOpen(true)}
             onTagsClick={() => alert('Filter by tags')}
-            dateRangeLabel="Last 7 days"
+            dateRangeLabel={filters.dateRange}
             onDateRangeClick={() => alert('Change date range')}
-            inboxLabel={
-              selectedInboxes.length === 0
-                ? 'All inboxes'
-                : selectedInboxes.length === 1
-                  ? selectedInboxes[0]
-                  : `${selectedInboxes.length} inboxes`
-            }
+            inboxLabel={summarize(filters.inboxes, 'All inboxes', 'inboxes')}
             inboxOptions={INBOX_NAMES}
-            selectedInboxes={selectedInboxes}
-            onSelectedInboxesChange={setSelectedInboxes}
+            selectedInboxes={filters.inboxes}
+            onSelectedInboxesChange={(inboxes) => setAppliedFilters({ ...filters, inboxes })}
             tabs={LIST_TABS}
             activeTab={listTab}
             onTabChange={setListTab}
-            sortLabel={sort}
+            sortLabel={sort ?? 'Newly created'}
             onSortChange={setSort}
             onLoadMore={() => alert('Load more tickets')}
             selectedCount={selectMode ? checkedVisible.length : undefined}
             allSelected={visible.length > 0 && checkedVisible.length === visible.length}
-            onSelectAllChange={(checked) => (checked ? checkAllVisible() : setCheckedAndExit(new Set()))}
+            onSelectAllChange={(checked) => (checked ? checkAllVisible() : updateChecked(new Set()))}
             onModify={() => setBulkModifyOpen(true)}
           >
+            {visible.length === 0 && <p className="lc-tickets-section__empty">No tickets match.</p>}
             {visible.map((t) => (
               <TicketListItem
                 key={t.id}
@@ -217,7 +219,7 @@ export function TicketsScreen() {
                   const nextIds = new Set(checkedIds);
                   if (next) nextIds.add(t.id);
                   else nextIds.delete(t.id);
-                  setCheckedAndExit(nextIds);
+                  updateChecked(nextIds);
                 }}
                 onSelect={() => setSelectMode(true)}
                 onSelectAll={() => {
@@ -348,14 +350,30 @@ export function TicketsScreen() {
         }
       />
 
+      <TicketFiltersModal
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        tickets={TICKETS}
+        filters={filters}
+        sort={sort ?? 'Newest activity'}
+        inboxOptions={INBOX_NAMES}
+        agentOptions={AGENT_OPTIONS}
+        onApply={(nextFilters, nextSort) => {
+          setAppliedFilters(nextFilters);
+          setSort(nextSort);
+          setFiltersOpen(false);
+        }}
+      />
+
       <TicketsBulkModifyModal
         open={bulkModifyOpen}
         onClose={() => setBulkModifyOpen(false)}
         selectedCount={checkedVisible.length}
+        customFields={BULK_MODIFY_FIELDS}
         onApply={(values) => {
           alert(`Applied changes to ${checkedVisible.length} ticket(s): ${JSON.stringify(values)}`);
           setBulkModifyOpen(false);
-          setCheckedAndExit(new Set());
+          updateChecked(new Set());
         }}
       />
       {templates.switcher}

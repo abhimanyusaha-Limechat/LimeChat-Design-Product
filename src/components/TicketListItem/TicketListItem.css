@@ -120,6 +120,44 @@
   color: var(--v3-white);
 }
 
+/* The channel icon and the checkbox share one slot, so swapping them never shifts the row. */
+.lc-ticket-row__lead {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.lc-ticket-row__lead > * {
+  grid-area: 1 / 1;
+  transition: opacity 100ms ease;
+}
+.lc-ticket-row__lead .lc-ticket-row__checkbox {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+}
+/* A larger click target, so a near miss doesn't open the ticket. */
+.lc-ticket-row__lead .lc-ticket-row__checkbox::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.lc-ticket-row:hover .lc-ticket-row__checkbox,
+.lc-ticket-row__lead[data-show-checkbox] .lc-ticket-row__checkbox,
+.lc-ticket-row__lead .lc-ticket-row__checkbox:focus-visible {
+  opacity: 1;
+}
+.lc-ticket-row:hover .lc-ticket-row__checkbox + .lc-ticket-row__channel-icon,
+.lc-ticket-row__lead[data-show-checkbox] .lc-ticket-row__checkbox + .lc-ticket-row__channel-icon,
+.lc-ticket-row__checkbox:focus-visible + .lc-ticket-row__channel-icon {
+  opacity: 0;
+}
+.lc-ticket-row__checkbox:focus-visible {
+  outline: 2px solid var(--lc-tr-primary);
+  outline-offset: 1px;
+}
+
 /* --- Body layout -------------------------------------------------------- */
 .lc-ticket-row__body {
   display: flex;
