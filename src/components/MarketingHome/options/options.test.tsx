@@ -117,6 +117,7 @@ describe('switching versions', () => {
       'Wallet: healthy',
       'Wallet: no balance',
       'Wallet: on credit',
+      'Messages: failing',
       'Zero state',
     ]);
     await userEvent.click(screen.getByRole('tab', { name: 'Last month' }));
