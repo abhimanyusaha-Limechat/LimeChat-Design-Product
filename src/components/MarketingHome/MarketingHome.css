@@ -1,4 +1,78 @@
 /* Built from V3 tokens only. Quiet white cards on grey; size alone makes the answer lead. */
+.lc-mh-shell {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.lc-mh-shell > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.lc-mh-nav {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--v3-space-4);
+  box-sizing: border-box;
+  width: 220px;
+  padding: 24px var(--v3-space-8);
+  border-right: 1px solid var(--v3-grey-300);
+  background: var(--v3-white);
+  font-family: var(--v3-font-family), sans-serif;
+}
+
+.lc-mh-nav button {
+  height: 40px;
+  padding: 0 var(--v3-space-16);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--v3-text-dark);
+  font: inherit;
+  font-size: var(--v3-body-b2-size);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lc-mh-nav button:hover {
+  background: var(--v3-grey-200);
+}
+
+.lc-mh-nav button[aria-current='true'] {
+  background: var(--v3-background-primary-light);
+  color: var(--v3-primary-dark);
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 var(--v3-green-primary);
+}
+
+.lc-mh-nav button:focus-visible,
+.lc-mh [data-section]:focus {
+  outline: 2px solid var(--v3-green-primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 900px) {
+  .lc-mh-shell {
+    flex-direction: column;
+  }
+
+  .lc-mh-shell > :last-child {
+    min-height: 0;
+  }
+
+  .lc-mh-nav {
+    flex-direction: row;
+    width: auto;
+    padding: var(--v3-space-8);
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--v3-grey-300);
+  }
+}
+
 .lc-mh {
   --mh-muted: var(--v3-gray-70);
   --mh-line: var(--v3-grey-300);
@@ -54,15 +128,143 @@
 
 .lc-mh__header h1 {
   margin-right: auto;
-  font-size: 28px;
-  line-height: 36px;
+  font-size: var(--v3-h2-size);
+  line-height: var(--v3-h2-line);
   text-wrap: balance;
 }
 
-/* The period tabs scroll inside their track on narrow windows. */
-.lc-mh__header .lc-segtabs {
+/* Equal sides put the period tabs in the centre; on narrow windows the row wraps instead. */
+@container (min-width: 801px) {
+  .lc-mh__header {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(min-content, 1fr);
+  }
+}
+
+/* The period tabs scroll inside their track on narrow windows.
+   Their usual track is the same grey as this page, so it takes a darker one. */
+.lc-mh__header .lc-segtabs,
+.lc-mho__header .lc-segtabs {
   max-width: 100%;
   overflow-x: auto;
+  background: var(--v3-grey-300);
+}
+
+.lc-mh__period {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--v3-space-8);
+  max-width: 100%;
+}
+
+.lc-mh__range {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--v3-space-12);
+}
+
+.lc-mh__range label {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+  font-size: var(--v3-body-b2-size);
+}
+
+.lc-mh__range input {
+  height: 32px;
+  padding: 0 var(--v3-space-8);
+  border: 1px solid var(--v3-grey-300);
+  border-radius: 4px;
+  background: var(--v3-white);
+  color: inherit;
+  font: inherit;
+}
+
+.lc-mh__range input[aria-invalid='true'] {
+  border-color: var(--v3-text-warning-dark);
+}
+
+.lc-mh__download {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--v3-space-12);
+}
+
+.lc-mh__wallet {
+  --wallet-tint: var(--v3-background-primary-light);
+  --wallet-ink: var(--v3-primary-dark);
+  --wallet-amount: var(--v3-text-dark);
+  --wallet-line: var(--v3-grey-300);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+  height: 32px;
+  /* 3px inside a 1px line: the 4px tile then sits in an 8px corner. */
+  padding: 3px var(--v3-space-12) 3px 3px;
+  border: 1px solid var(--wallet-line);
+  border-radius: var(--v3-radius-8);
+  background: var(--v3-white);
+  box-shadow: 0 1px 2px rgb(3 3 3 / 6%);
+  color: var(--wallet-amount);
+  font: inherit;
+  font-size: var(--v3-body-b2-size);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.lc-mh__wallet > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--v3-radius-4);
+  background: var(--wallet-tint);
+  color: var(--wallet-ink);
+}
+
+.lc-mh__wallet strong {
+  font-weight: 700;
+}
+
+.lc-mh__wallet:hover {
+  border-color: var(--wallet-ink);
+  box-shadow: 0 2px 8px rgb(3 3 3 / 8%);
+}
+
+.lc-mh__wallet[data-state='low'] {
+  --wallet-tint: var(--v3-background-warning-light);
+  --wallet-ink: var(--v3-text-warning-dark);
+  --wallet-amount: var(--v3-text-warning-dark);
+  --wallet-line: rgb(240 135 0 / 35%);
+}
+
+/* V3 has no text or soft red, so these are the ones error chips use. */
+.lc-mh__wallet[data-state='empty'] {
+  --wallet-tint: var(--lc-color-red-50);
+  --wallet-ink: var(--lc-color-red-600);
+  --wallet-amount: var(--lc-color-red-600);
+  --wallet-line: rgb(218 27 33 / 35%);
+}
+
+.lc-mh__wallet[data-state='credit'] {
+  --wallet-tint: var(--v3-background-gray-light);
+  --wallet-ink: var(--v3-blue-dark);
+  --wallet-amount: var(--v3-blue-dark);
+  --wallet-line: rgb(27 131 172 / 35%);
+}
+
+.lc-mh__wallet:focus-visible {
+  outline: 2px solid var(--v3-green-primary);
+  outline-offset: 2px;
+}
+
+.lc-mh__download [role='status']:empty {
+  display: none;
 }
 
 .lc-mh__card {
@@ -75,15 +277,6 @@
   border: 1px solid var(--mh-line);
   border-radius: var(--v3-radius-md);
   box-shadow: 0 1px 2px rgba(3, 3, 3, 0.04);
-}
-
-.lc-mh__card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--v3-space-12);
-  min-height: 32px;
 }
 
 .lc-mh h2 {
@@ -114,53 +307,285 @@
 }
 
 /* --- Summary row --------------------------------------------------------- */
+/* One card for the answer and the figures behind it.
+   Figma "AI/Card surface" inside, "AI/Card border" as the stroke: the lime AI shader
+   at 11% and at 75%, each under a wash of #f7f9f8. */
 .lc-mh__summary {
   display: grid;
-  grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
-  gap: var(--v3-space-16);
+  /* The figures take 247px each, and give way first when space is short. */
+  grid-template-columns: minmax(256px, 1fr) minmax(auto, 743px);
+  gap: var(--v3-space-8);
+  padding: var(--v3-space-8);
+  border-color: transparent;
+  background:
+    linear-gradient(rgb(247 249 248 / 89%), rgb(247 249 248 / 89%)) padding-box,
+    url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100% padding-box,
+    linear-gradient(rgb(247 249 248 / 25%), rgb(247 249 248 / 25%)) border-box,
+    url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100% border-box;
+  /* Outer radius = inner radius + the gap between the two edges (padding and stroke). */
+  border-radius: calc(var(--v3-radius-8) + var(--v3-space-8) + 1px);
 }
 
 .lc-mh__hero {
-  justify-content: space-between;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: var(--v3-space-16);
+  /* As thick as the white card's border, so the headings line up. */
+  border: 1px solid transparent;
 }
 
-.lc-mh .lc-mh__hero h2 {
+/* Text art of rising sales, faint, in the free corner. */
+.lc-mh__hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('../../assets/ascii-rise.svg') right bottom / auto 100% no-repeat;
+  opacity: 0.11;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 25%, #000 70%);
+}
+
+/* A 24px target that still fits the line. */
+.lc-mh__hero .lc-mh__info {
+  padding: 5px;
+}
+
+/* Inline, so the info button follows its last word without being part of the heading. */
+.lc-mh__hero h2 {
+  display: inline;
   font-size: var(--v3-h3-size);
   font-weight: 400;
   line-height: var(--v3-h3-line);
 }
 
+/* Figma "AI/Shader deep", clipped to the text. The solid colour shows if the image does not load. */
+.lc-mh__hero :is(strong, .lc-mh__gradient),
+.lc-mh__grow-head strong {
+  background: var(--v3-text-dark) url('../../assets/ai-shader-deep.webp') 0 0 / 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Small text stays in the darker part of the shader, clear of the pale lime at its base. */
+.lc-mh__hero .lc-mh__gradient,
+.lc-mh__grow-head strong {
+  background-size: 100% 140%;
+}
+
 .lc-mh__hero strong {
   display: block;
-  color: var(--v3-primary-dark);
+  width: fit-content;
   font-size: 56px;
   line-height: 64px;
 }
 
-.lc-mh__hero p {
+.lc-mh .lc-mh__hero > p {
+  margin-top: var(--v3-space-12);
   color: var(--mh-muted);
   font-size: var(--v3-text-xs-size);
 }
 
+/* The brand green is too light for small text on this card. */
 .lc-mh__hero a {
-  color: var(--v3-primary-dark);
+  color: var(--v3-text-dark);
 }
 
+.lc-mh__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  align-content: space-between;
+  gap: 0;
+  min-width: auto;
+  padding: 0;
+  border-radius: var(--v3-radius-8);
+}
+
+/* Heading, figure and note share rows across the card, so the figures stay level.
+   The button covers the whole figure; what you see of it sits in the heading's row. */
 .lc-mh__stat {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--v3-space-4);
+  min-width: 0;
+  padding: var(--v3-space-16);
+}
+
+.lc-mh__stat:hover {
+  background: color-mix(in srgb, var(--v3-primary) 2.5%, var(--v3-white));
+}
+
+.lc-mh__stat:first-child {
+  padding-left: calc(var(--v3-space-16) * 1.2);
+  border-radius: var(--v3-radius-8) 0 0 var(--v3-radius-8);
+}
+
+.lc-mh__stat:last-child {
+  border-radius: 0 var(--v3-radius-8) var(--v3-radius-8) 0;
+}
+
+.lc-mh__breakdown {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Stays clickable above the button that covers the figure or row. */
+:is(.lc-mh__stat, .lc-mh__suggestions) .lc-mh__info {
+  position: relative;
+  z-index: 1;
+}
+
+.lc-mh__pill {
+  display: inline-flex;
+  align-items: center;
   gap: var(--v3-space-4);
+  height: 24px;
+  padding: 0 var(--v3-space-8);
+  border: 1px solid color-mix(in srgb, var(--v3-primary) 18%, var(--v3-white));
+  border-radius: var(--v3-radius-8);
+  background: var(--v3-white);
+  box-shadow: 0 1px 2px rgb(3 3 3 / 4%);
+  color: var(--v3-primary-dark);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.lc-mh__stat h3 {
-  margin-top: var(--v3-space-12);
-  color: var(--mh-muted);
+.lc-mh__breakdown > .lc-mh__pill {
+  position: absolute;
+  top: var(--v3-space-8);
+  right: var(--v3-space-8);
+}
+
+.lc-mh__breakdown:hover > .lc-mh__pill,
+button.lc-mh__pill:hover {
+  border-color: color-mix(in srgb, var(--v3-primary) 40%, var(--v3-white));
+  box-shadow: 0 3px 10px rgb(3 3 3 / 7%);
+}
+
+/* The quiet form, on the headline's line; it drops below only when the column is too narrow. */
+button.lc-mh__hero-action,
+button.lc-mh__hero-action:hover {
+  margin-left: var(--v3-space-4);
+  padding: 0 var(--v3-space-4);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   font-weight: 400;
+  vertical-align: middle;
+  /* "middle" follows the small body text; this centres it on the larger headline beside it. */
+  position: relative;
+  top: -4px;
 }
 
-.lc-mh__figure,
-.lc-mh__total {
+button.lc-mh__hero-action:hover {
+  background: rgb(255 255 255 / 70%);
+}
+
+button.lc-mh__pill:focus-visible {
+  outline: 2px solid var(--v3-green-primary);
+  outline-offset: 2px;
+}
+
+.lc-mh__breakdown:focus-visible {
+  outline: 2px solid var(--v3-green-primary);
+  outline-offset: -2px;
+}
+
+/* Hidden only where there is a pointer to reveal it; touch screens always show it. */
+@media (hover: hover) {
+  .lc-mh__breakdown > span {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  .lc-mh__stat:hover .lc-mh__breakdown > span,
+  .lc-mh__breakdown:focus-visible > span {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-mh__pill,
+  .lc-mh__pill svg {
+    transition: opacity 150ms ease-out, transform 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  .lc-mh__stat {
+    transition: background-color 200ms ease-out;
+  }
+
+  .lc-mh__breakdown:hover svg,
+  button.lc-mh__pill:hover svg {
+    transform: translateY(2px);
+  }
+}
+
+.lc-mh__stat + .lc-mh__stat {
+  border-left: 1px solid var(--mh-line);
+}
+
+.lc-mh .lc-mh__label {
+  display: block;
+  color: var(--v3-grey-500);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: var(--v3-text-xs-line);
+  text-transform: uppercase;
+}
+
+.lc-mh__figure {
   font-size: 28px;
   font-weight: 700;
   line-height: 36px;
+}
+
+/* From 8 digits up, all three step down together: 10 digits then fit the column. */
+.lc-mh__stats[data-long='true'] .lc-mh__figure {
+  font-size: var(--v3-h2-size);
+}
+
+.lc-mh__figure .lc-mh__change {
+  margin-left: var(--v3-space-4);
+  padding: 2px var(--v3-space-8);
+  border-radius: 999px;
+  background: var(--v3-background-primary-light);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.lc-mh__figure .lc-mh__change[data-neutral='true'] {
+  background: var(--v3-background-gray-light);
+}
+
+.lc-mh__figure .lc-mh__change[data-down='true']:not([data-neutral]) {
+  background: var(--v3-background-warning-light);
+}
+
+.lc-mh__rupee {
+  margin-right: 2px;
+  opacity: 0.25;
+}
+
+.lc-mh__total {
+  font-size: var(--v3-h2-size);
+  font-weight: 700;
+  line-height: var(--v3-h2-line);
 }
 
 .lc-mh__total span {
@@ -184,6 +609,10 @@
 
 .lc-mh__change[data-down='true'] {
   color: var(--v3-text-warning-dark);
+}
+
+.lc-mh__change[data-neutral='true'] {
+  color: var(--mh-muted);
 }
 
 .lc-mh__change[data-down='true'] svg {
@@ -211,12 +640,15 @@
   padding: 0;
 }
 
+/* Stacked in its column; the three share whatever height the card beside it has. */
 .lc-mh__health ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 .lc-mh__health li {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: var(--v3-space-12);
@@ -224,7 +656,7 @@
 }
 
 .lc-mh__health li + li {
-  border-left: 1px solid var(--mh-line);
+  border-top: 1px solid var(--mh-line);
 }
 
 .lc-mh__health li > div {
@@ -248,33 +680,37 @@
   white-space: nowrap;
 }
 
-.lc-mh__health [data-warning='true'] .lc-mh__chip {
-  background: var(--v3-background-warning-light);
-  color: var(--v3-text-warning-dark);
-}
-
 .lc-mh__health [data-warning='true'] .lc-mh__muted {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-4);
   color: var(--v3-text-warning-dark);
   font-weight: 700;
 }
 
-/* --- Chart and spend ----------------------------------------------------- */
+/* --- Return and spend ---------------------------------------------------- */
 .lc-mh__split {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--v3-space-16);
 }
 
+.lc-mh__split--wide-last {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+/* Green always means sales, and leads. Spend is the quiet neutral beside it. */
 .lc-mh [data-series='revenue'] {
   --bar: var(--v3-primary);
-  --bar-tip: var(--v3-primary-dark);
-  --bar-glow: var(--v3-green-primary-200);
 }
 
 .lc-mh [data-series='spend'] {
-  --bar: var(--v3-blue-dark);
-  --bar-tip: var(--v3-secondary-dark);
-  --bar-glow: color-mix(in srgb, var(--v3-blue-dark) 45%, var(--v3-white));
+  --bar: color-mix(in srgb, var(--v3-text-dark) 65%, var(--v3-white));
+}
+
+/* The top broadcasts and flows sit back behind the bar they are part of. */
+.lc-mh__pair .lc-mh__meters {
+  --bar: color-mix(in srgb, var(--v3-primary) 50%, var(--v3-white));
 }
 
 /* Lighter step of the same hue: the unfilled part of a bar. */
@@ -282,107 +718,144 @@
   --bar-light: color-mix(in srgb, var(--bar) 14%, var(--v3-white));
 }
 
-/* Layering from Aura (github.com/CristianOlivera1/Aura, MIT): a base under hard-light and
-   soft-light gradients. One hue per series, darkest at the tip, where the value is read. */
-.lc-mh :is(.lc-mh__column, .lc-mh__meter) i {
-  background:
-    linear-gradient(to var(--bar-to, top), color-mix(in srgb, var(--bar-glow) 55%, transparent), transparent 75%),
-    linear-gradient(to var(--bar-to, top), var(--v3-white), transparent 45%, var(--bar-tip)),
-    var(--bar);
-  background-blend-mode: hard-light, soft-light, normal;
-}
-
+/* The axis, the line and every point share these heights, so they line up. */
 .lc-mh__trend {
+  --plot: 220px;
+  --above: 28px; /* room for the value over the highest point */
+  --below: 56px; /* the dates, clear of a value under the lowest point */
   display: grid;
-  flex: 1;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--v3-space-16);
-  min-height: 300px;
+  font-size: var(--v3-text-xs-size);
+  line-height: 16px;
 }
 
-.lc-mh__trend ol {
-  display: grid;
-  /* Wide enough for a label; narrow windows scroll sideways instead of overlapping them. */
-  grid-auto-columns: minmax(64px, 1fr);
-  grid-auto-flow: column;
+.lc-mh__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--plot);
+  margin-top: var(--above);
+  color: var(--mh-muted);
+}
+
+/* Each number sits centred on its gridline. */
+.lc-mh__axis span {
+  height: 0;
+  line-height: 0;
+}
+
+.lc-mh__plot-scroll {
   overflow-x: auto;
 }
 
-.lc-mh__trend :is(li, .lc-tooltip-anchor) {
+.lc-mh__plot {
+  position: relative;
+  isolation: isolate;
+  min-width: 320px;
+}
+
+.lc-mh__plot svg {
+  position: absolute;
+  z-index: 1;
+  top: var(--above);
+  left: 0;
+  width: 100%;
+  height: var(--plot);
+  overflow: visible;
+  fill: none;
+  stroke: var(--v3-primary-dark);
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+.lc-mh__plot line {
+  stroke: var(--mh-line);
+  stroke-width: 1px;
+}
+
+.lc-mh__plot polyline[data-projected='true'] {
+  stroke: var(--v3-primary);
+  stroke-dasharray: 4 4;
+}
+
+.lc-mh__plot ol {
   display: grid;
-  min-width: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 
-/* The row names and every column share these rows, so they line up. */
-.lc-mh__trend-rows {
+.lc-mh__plot :is(li, .lc-tooltip-anchor) {
   display: grid;
-  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) 36px;
-  gap: var(--v3-space-12) 0;
-  border-radius: var(--v3-radius-xs);
 }
 
-.lc-mh__trend-rows > [data-series] {
-  align-self: end;
-}
-
-.lc-mh div.lc-mh__trend-rows > span:not(.lc-mh__column):not(.lc-mh__trend-label) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--v3-text-xs-size);
-}
-
-.lc-mh__trend-rows > span:not(.lc-mh__column):not(.lc-mh__trend-label)::before {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--bar);
-  content: '';
-}
-
-.lc-mh__trend .lc-mh__column {
+.lc-mh__plot [role='img'] {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  align-self: stretch;
-  justify-content: flex-end;
-  border-bottom: 1px solid var(--v3-grey-400);
-  font-size: var(--v3-text-xs-size);
-  font-weight: 700;
-  line-height: 20px;
-}
-
-.lc-mh__column i {
-  width: 24px;
-  border-radius: 4px 4px 0 0;
-  transform-origin: bottom;
-}
-
-.lc-mh [data-projected='true'] .lc-mh__column {
+  height: calc(var(--above) + var(--plot) + var(--below));
+  padding-top: calc(var(--above) + var(--plot) + 24px);
+  border-radius: var(--v3-radius-xs);
   color: var(--mh-muted);
-  font-weight: 400;
+  text-align: center;
 }
 
-.lc-mh [data-projected='true'] .lc-mh__column i {
-  opacity: 0.45;
-}
-
-.lc-mh__trend [role='img']:is(:hover, :focus-visible) {
+.lc-mh__plot [role='img']:is(:hover, :focus-visible) {
   background: var(--v3-grey-100);
 }
 
 /* Inside, so the scrolling row does not clip it. */
-.lc-mh .lc-mh__trend [role='img']:focus-visible {
+.lc-mh .lc-mh__plot [role='img']:focus-visible {
   outline-offset: -2px;
 }
 
-.lc-mh__trend-label {
-  display: flex;
-  flex-direction: column;
+.lc-mh__point {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--v3-primary-dark);
+  border-radius: 50%;
+  background: var(--v3-primary-dark);
+  transform: translate(-50%, 50%);
+}
+
+.lc-mh [data-projected='true'] .lc-mh__point {
+  border-color: var(--v3-primary);
+  background: var(--v3-white);
+}
+
+.lc-mh__point span {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--v3-white);
+  color: var(--v3-text-dark);
+  transform: translateX(-50%);
+}
+
+.lc-mh__point[data-below='true'] span {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
+.lc-mh [data-projected='true'] .lc-mh__point span {
   color: var(--mh-muted);
-  font-size: var(--v3-text-xs-size);
-  line-height: 16px;
-  text-align: center;
+}
+
+/* Where things stand now: the one point to read first. */
+.lc-mh [data-latest='true'] .lc-mh__point {
+  width: 12px;
+  height: 12px;
+}
+
+.lc-mh [data-latest='true'] .lc-mh__point span {
+  font-size: var(--v3-body-b2-size);
+  font-weight: 700;
 }
 
 .lc-mh__tip {
@@ -390,16 +863,8 @@
   flex-direction: column;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lc-mh__column i {
-    animation: lc-mh-grow 500ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-}
-
-@keyframes lc-mh-grow {
-  from {
-    transform: scaleY(0.2);
-  }
+.lc-mh__tip--notes {
+  gap: var(--v3-space-8);
 }
 
 .lc-mh__details {
@@ -439,6 +904,13 @@
   gap: var(--v3-space-16);
 }
 
+/* Fills the card beside the taller chart, but not when its table is open. */
+.lc-mh__split .lc-mh__meters {
+  flex: 1;
+  max-height: 360px;
+  justify-content: space-between;
+}
+
 .lc-mh__meters li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -452,6 +924,7 @@
 .lc-mh__meter-value strong {
   margin-right: var(--v3-space-4);
   color: var(--v3-text-dark);
+  font-weight: 400;
 }
 
 .lc-mh__meter {
@@ -464,46 +937,126 @@
 
 .lc-mh__meter i {
   display: block;
+  background: var(--bar);
   height: 100%;
   border-radius: inherit;
-  --bar-to: right;
 }
 
 /* --- Suggestions --------------------------------------------------------- */
+.lc-mh .lc-mh__grow {
+  padding-bottom: var(--v3-space-8);
+}
+
+/* Title and projection share a line; the projection wraps under it when there is no room. */
+.lc-mh__grow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--v3-space-8) var(--v3-space-16);
+}
+
 .lc-mh .lc-mh__projection {
-  padding: var(--v3-space-12) var(--v3-space-16);
-  border-radius: var(--v3-radius-xs);
-  background: var(--v3-background-primary-light);
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+  line-height: 18px;
 }
 
 .lc-mh__projection strong {
   font-size: var(--v3-h2-size);
+  line-height: var(--v3-h2-line);
 }
 
-.lc-mh__suggestions li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 180px 160px;
-  align-items: center;
-  gap: var(--v3-space-16);
-  padding: var(--v3-space-16) 0;
-  border-top: 1px solid var(--mh-line);
-}
-
-.lc-mh__suggestions li:first-child {
-  border-top: 0;
-}
-
-.lc-mh__suggestions li > button {
-  justify-self: end;
-}
-
-.lc-mh__estimate {
+.lc-mh__suggestions {
   display: flex;
+  flex: 1;
   flex-direction: column;
 }
 
+/* Reaches 8px from the card's edge, so its 8px corners sit inside the card's 16px ones. */
+.lc-mh__suggestions li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 160px 152px;
+  align-items: center;
+  gap: var(--v3-space-4) var(--v3-space-16);
+  margin-inline: calc(var(--v3-space-16) * -1);
+  padding: 20px var(--v3-space-16);
+  border-radius: var(--v3-radius-8);
+}
+
+.lc-mh__suggestions li::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--v3-space-16) auto;
+  height: 1px;
+  background: var(--mh-line);
+}
+
+.lc-mh__suggestion-icon {
+  border-radius: var(--v3-radius-8);
+}
+
 .lc-mh__estimate strong {
+  display: block;
   font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+  white-space: nowrap;
+}
+
+.lc-mh__estimate > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lc-mh__suggestions .lc-mh__pill {
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 var(--v3-space-8) 0 var(--v3-space-12);
+}
+
+/* The whole row opens the suggestion. */
+.lc-mh__suggestions .lc-mh__pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.lc-mh__suggestions li:hover {
+  background: var(--v3-primary-extra-light);
+}
+
+/* No lines against the hovered row's rounded corners. */
+.lc-mh__suggestions li:hover::before,
+.lc-mh__suggestions li:hover + li::before {
+  opacity: 0;
+}
+
+.lc-mh__suggestions li:hover .lc-mh__suggestion-icon {
+  background: var(--v3-green-primary-000);
+}
+
+.lc-mh__suggestions li:hover .lc-mh__pill {
+  border-color: var(--v3-primary-dark);
+  background: var(--v3-primary-dark);
+  color: var(--v3-white);
+}
+
+.lc-mh__suggestions .lc-mh__pill:active {
+  background: var(--v3-text-primary-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-mh__suggestions :is(li, .lc-mh__suggestion-icon, .lc-mh__pill) {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .lc-mh__suggestions li:hover .lc-mh__pill svg {
+    transform: translateX(2px);
+  }
 }
 
 /* --- Sources ------------------------------------------------------------- */
@@ -555,41 +1108,53 @@
 
 /* Container, not window: the sidebar takes its share first. */
 @container (max-width: 1000px) {
+  .lc-mh__split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below this the figures cannot keep a 10-digit amount and its chip on one line. */
+@container (max-width: 1010px) {
   .lc-mh__summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .lc-mh__hero {
-    grid-column: 1 / -1;
-  }
-
-  .lc-mh__split,
-  .lc-mh__health ul {
+@container (max-width: 750px) {
+  .lc-mh__stats {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lc-mh__health li + li {
+  .lc-mh__stat + .lc-mh__stat {
     border-top: 1px solid var(--mh-line);
     border-left: 0;
   }
 }
 
 @container (max-width: 620px) {
-  .lc-mh__summary,
   .lc-mh__pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .lc-mh__suggestions li {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--v3-space-12) var(--v3-space-16);
   }
 
-  .lc-mh__suggestions li > :is(.lc-mh__estimate, button) {
+  .lc-mh__suggestions li > :is(.lc-mh__estimate, .lc-mh__pill) {
     grid-column: 2;
     justify-self: start;
   }
 
   .lc-mh__card {
     padding: var(--v3-space-16);
+  }
+
+  .lc-mh__summary {
+    padding: var(--v3-space-8);
+  }
+
+  .lc-mh__stats {
+    padding: 0;
   }
 }

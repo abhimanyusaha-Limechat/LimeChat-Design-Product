@@ -33,6 +33,7 @@ export const ICON_PATHS = {
   /* V3 Analytics/Dropoff (Figma node 60:22175) — the arch a conversation leaves part-way through. */
   'arrow-drop-off': ['M7 20v-11.5a4.5 4.5 0 0 1 9 0v8.5', 'M13 14l3 3l3 -3'],
   'arrow-up': ['M12 5l0 14', 'M18 11l-6 -6', 'M6 11l6 -6'],
+  'arrow-down': ['M12 5l0 14', 'M18 13l-6 6', 'M6 13l6 6'],
   'arrows-sort': ['M4 8l4 -4l4 4', 'M8 4l0 16', 'M20 16l-4 4l-4 -4', 'M16 20l0 -16'],
   bell: [
     'M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6',
@@ -499,6 +500,7 @@ export const ICON_PATHS = {
   ],
   'zoom-in': ['M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6', 'M7 10l6 0', 'M10 7l0 6'],
   'zoom-out': ['M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M21 21l-6 -6', 'M7 10l6 0'],
+  wallet: ['M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12', 'M20 12v4h-4a2 2 0 0 1 0 -4h4'],
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICON_PATHS;
