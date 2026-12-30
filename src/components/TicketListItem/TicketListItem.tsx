@@ -4,8 +4,8 @@
  * A single row in the Helpdesk tickets list: channel icon, contact name,
  * participant avatars, a "new" badge, a relative timestamp (replaced by a
  * "more actions" trigger on hover), a message preview, an assignee mention,
- * and an unread-count badge. Supports bulk-select (checkbox) and a selected
- * (open) state with a left accent bar.
+ * and an unread-count badge. The channel icon turns into a checkbox on hover
+ * for bulk-select; the selected (open) state has an accent bar.
  *
  *   <TicketListItem
  *     channel="whatsapp"
@@ -62,8 +62,10 @@ export interface TicketListItemProps extends Omit<HTMLAttributes<HTMLDivElement>
   badges?: { label: string; color: 'gray' | 'red' | 'yellow' }[];
   /** Highlights the row (open ticket) with a green left accent bar and no bottom border. */
   selected?: boolean;
+  /** Keeps the checkbox in place of the channel icon without hovering, e.g. while selecting tickets. */
   showCheckbox?: boolean;
   checked?: boolean;
+  /** Enables bulk-select: the channel icon turns into a checkbox on hover/focus. */
   onCheckedChange?: (checked: boolean) => void;
   /**
    * "More actions" popover, shown in place of the timestamp on hover/focus.
@@ -76,12 +78,19 @@ export interface TicketListItemProps extends Omit<HTMLAttributes<HTMLDivElement>
   onClick?: () => void;
 }
 
-export function TicketRowCheckbox({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+export interface TicketRowCheckboxProps {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}
+
+export function TicketRowCheckbox({ label, checked, onChange }: TicketRowCheckboxProps) {
   return (
     <span
       className="lc-ticket-row__checkbox"
       data-checked={checked}
       role="checkbox"
+      aria-label={label}
       aria-checked={checked}
       tabIndex={0}
       onClick={(e) => {
@@ -115,7 +124,7 @@ export const TicketListItem = forwardRef<HTMLDivElement, TicketListItemProps>(fu
     unreadCount,
     badges,
     selected = false,
-    showCheckbox = true,
+    showCheckbox = false,
     checked = false,
     onCheckedChange,
     onSelect,
@@ -137,7 +146,7 @@ export const TicketListItem = forwardRef<HTMLDivElement, TicketListItemProps>(fu
       ref={ref}
       className={`lc-ticket-row${className ? ` ${className}` : ''}`}
       data-selected={selected || undefined}
-      data-checked={(showCheckbox && checked) || undefined}
+      data-checked={checked || undefined}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
@@ -154,15 +163,16 @@ export const TicketListItem = forwardRef<HTMLDivElement, TicketListItemProps>(fu
     >
       {selected && <span className="lc-ticket-row__accent" aria-hidden="true" />}
 
-      {showCheckbox && (
-        <TicketRowCheckbox checked={checked} onChange={(next) => onCheckedChange?.(next)} />
-      )}
-
       <div className="lc-ticket-row__body">
         <div className="lc-ticket-row__header">
           <div className="lc-ticket-row__identity">
-            <span className="lc-ticket-row__channel-icon">
-              {channelIcon ?? <TicketIcon name={CHANNEL_ICON[channel]} />}
+            <span className="lc-ticket-row__lead" data-show-checkbox={showCheckbox || checked || undefined}>
+              {onCheckedChange && (
+                <TicketRowCheckbox label={`Select ticket from ${user}`} checked={checked} onChange={onCheckedChange} />
+              )}
+              <span className="lc-ticket-row__channel-icon">
+                {channelIcon ?? <TicketIcon name={CHANNEL_ICON[channel]} />}
+              </span>
             </span>
             <span className="lc-ticket-row__user">{user}</span>
             {avatars && avatars.length > 0 && (

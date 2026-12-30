@@ -101,8 +101,8 @@ export interface TicketsSectionProps extends HTMLAttributes<HTMLDivElement> {
   activeTab?: string;
   onTabChange?: (id: string) => void;
   sortLabel?: string;
-  sortOptions?: readonly string[];
-  onSortChange?: (option: string) => void;
+  sortOptions?: readonly TicketsSortOption[];
+  onSortChange?: (option: TicketsSortOption) => void;
   children?: ReactNode;
   /** Renders a secondary "Load more" CTA below the last row when set. */
   onLoadMore?: () => void;
@@ -201,7 +201,7 @@ export const TicketsSection = forwardRef<HTMLDivElement, TicketsSectionProps>(fu
         <div className="lc-tickets-section__search-row">
           <div className="lc-tickets-section__search">
             <SearchIcon />
-            <TextInput placeholder="Search in Tickets" value={searchValue} onChange={(e) => onSearchChange?.(e.currentTarget.value)} />
+            <TextInput variant="unstyled" aria-label="Search in Tickets" placeholder="Search in Tickets" value={searchValue} onChange={(e) => onSearchChange?.(e.currentTarget.value)} />
           </div>
           <button type="button" className="lc-tickets-section__icon-btn" aria-label="Filter" onClick={onFilterClick}>
             <FilterIcon />
@@ -229,7 +229,7 @@ export const TicketsSection = forwardRef<HTMLDivElement, TicketsSectionProps>(fu
                 header={
                   <div className="lc-create-ticket-menu__search">
                     <SearchIcon />
-                    <TextInput placeholder="Search inboxes" value={inboxQuery} autoFocus onChange={(e) => setInboxQuery(e.currentTarget.value)} onClick={(e) => e.stopPropagation()} />
+                    <TextInput variant="unstyled" aria-label="Search inboxes" placeholder="Search inboxes" value={inboxQuery} autoFocus onChange={(e) => setInboxQuery(e.currentTarget.value)} onClick={(e) => e.stopPropagation()} />
                   </div>
                 }
                 emptyState={<div className="lc-create-ticket-menu__empty">No inboxes found</div>}
@@ -290,12 +290,12 @@ export const TicketsSection = forwardRef<HTMLDivElement, TicketsSectionProps>(fu
 
       {selectedCount != null && (
         <div className="lc-tickets-section__selection-bar">
-          <TicketRowCheckbox checked={allSelected} onChange={(next) => onSelectAllChange?.(next)} />
+          <TicketRowCheckbox label="Select all tickets" checked={allSelected} onChange={(next) => onSelectAllChange?.(next)} />
           <span className="lc-tickets-section__selection-label">
             Select All <span className="lc-tickets-section__selection-count">{selectedCount}</span>
           </span>
           <Button variant="filled" color="primary" size="xs" onClick={onModify}>
-            MODIFY
+            Modify
           </Button>
         </div>
       )}

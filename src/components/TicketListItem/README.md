@@ -47,9 +47,9 @@ border/background/selected state, so no extra list wrapper styling is needed.
 | `unreadCount`     | `number` — green count badge                     | —           |
 | `badges`          | `{ label, color }[]` — under the message, e.g. "Closed" | —     |
 | `selected`        | `boolean` — green left accent bar, no bottom border | `false`  |
-| `showCheckbox`    | `boolean`                                        | `true`      |
+| `showCheckbox`    | `boolean` — keeps the checkbox shown without hovering | `false` |
 | `checked`         | `boolean`                                        | `false`     |
-| `onCheckedChange` | `(checked: boolean) => void`                     | —           |
+| `onCheckedChange` | `(checked: boolean) => void` — enables the checkbox that replaces the channel icon on hover | — |
 | `onMoreActions`   | `() => void` — enables the hover-revealed `⋮` trigger that replaces the timestamp | — |
 | `onClick`         | `() => void` — makes the row a `role="button"`   | —           |
 

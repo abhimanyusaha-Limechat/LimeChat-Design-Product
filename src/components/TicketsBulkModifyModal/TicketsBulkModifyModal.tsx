@@ -1,95 +1,21 @@
 /**
- * TicketsBulkModifyModal — LimeChat design system.
+ * TicketsBulkModifyModal — LimeChat design system (Figma "Marketing components", node 472:5403).
  *
  * Opened from the Tickets list's bulk-select "Modify" action: reassign
- * agent/team, change status, add tags, leave a note, and mark starred for
- * every selected ticket at once. Built on the shared `<Modal>` shell +
- * `NativeSelect` / `ModalTextarea`.
+ * agent/team, change status, add a tag, mark starred, send a message, and fill
+ * custom fields for every selected ticket at once.
  *
  *   <TicketsBulkModifyModal
- *     open={open} onClose={close} selectedCount={checkedIds.size}
+ *     open={open} onClose={close} selectedCount={checkedIds.size} customFields={fields}
  *     onApply={(values) => modifyTickets(values)}
  *   />
  */
-import { useEffect, useState } from 'react';
-import { Menu } from '../Menu';
+import { useState } from 'react';
 import { TICKETS_STATUS_OPTIONS } from '../TicketsSection';
-import { Icon, ChevronDownIcon, CheckIcon } from '../icons';
+import { Icon } from '../icons';
+import { CustomFieldsPicker, changesTickets, type CustomField, type CustomFieldEdits } from './CustomFieldsPicker';
 import './TicketsBulkModifyModal.css';
-import { Button, Modal, NativeSelect, Stack, Text, TextInput, Textarea } from 'arceus';
-
-const StarIcon = () => <Icon name="star" />;
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="10" cy="10" r="7" />
-    <path d="M21 21l-6 -6" />
-  </svg>
-);
-
-/** A `NativeSelect`-styled field backed by a `Menu` popover instead of a real `<select>` — optionally searchable. */
-function MenuSelectField({
-  label,
-  placeholder,
-  options,
-  value,
-  onChange,
-  searchable = false,
-}: {
-  label: string;
-  placeholder?: string;
-  options: string[];
-  value: string;
-  onChange: (next: string) => void;
-  searchable?: boolean;
-}) {
-  const [query, setQuery] = useState('');
-  const filtered = searchable
-    ? options.filter((opt) => opt.toLowerCase().includes(query.trim().toLowerCase()))
-    : options;
-
-  return (
-    <div className="lc-select lc-tbm-field" data-size="sm" data-full-width>
-      <span className="lc-select__label">{label}</span>
-      <Menu
-        ariaLabel={`Select ${label}`}
-        align="start"
-        width={260}
-        header={
-          searchable ? (
-            <div className="lc-create-ticket-menu__search">
-              <SearchIcon />
-              <TextInput placeholder={`Search ${label.toLowerCase()}`} value={query} autoFocus onChange={(e) => setQuery(e.currentTarget.value)} onClick={(e) => e.stopPropagation()} />
-            </div>
-          ) : undefined
-        }
-        emptyState={searchable ? <div className="lc-create-ticket-menu__empty">No results found</div> : undefined}
-        items={filtered.map((opt) => ({
-          key: opt,
-          label: opt,
-          selected: opt === value,
-          trailingIcon: opt === value ? <CheckIcon /> : undefined,
-          onClick: () => onChange(opt),
-        }))}
-        trigger={({ ref, onClick }) => (
-          <div className="lc-select__control">
-            <button
-              ref={ref}
-              type="button"
-              className="lc-select__input lc-tbm-select-trigger"
-              data-placeholder={!value || undefined}
-              onClick={onClick}
-            >
-              {value || placeholder}
-            </button>
-            <span className="lc-select__chevron" aria-hidden="true">
-              <ChevronDownIcon />
-            </span>
-          </div>
-        )}
-      />
-    </div>
-  );
-}
+import { Button, Modal, Select, Stack, Textarea } from 'arceus';
 
 export interface TicketsBulkModifyValues {
   agent: string;
@@ -98,6 +24,7 @@ export interface TicketsBulkModifyValues {
   tags: string;
   note: string;
   markStarred: boolean;
+  customFields: CustomFieldEdits;
 }
 
 const DEFAULTS: TicketsBulkModifyValues = {
@@ -107,119 +34,132 @@ const DEFAULTS: TicketsBulkModifyValues = {
   tags: '',
   note: '',
   markStarred: false,
+  customFields: {},
 };
 
 const AGENT_OPTIONS = ['John Adams', 'Jane Cooper', 'Marcus Lee', 'Priya Nair'];
 const TEAM_OPTIONS = ['Marketing', 'Support', 'Billing', 'Escalations'];
-const TAG_OPTIONS = ['All Tags', 'VIP', 'Refund', 'Bug', 'Feedback'];
+const TAG_OPTIONS = ['VIP', 'Refund', 'Bug', 'Feedback'];
+
+const hasChanges = ({ agent, team, status, tags, note, markStarred, customFields }: TicketsBulkModifyValues) =>
+  markStarred ||
+  [agent, team, status, tags, note.trim()].some(Boolean) ||
+  Object.values(customFields).some(changesTickets);
 
 export interface TicketsBulkModifyModalProps {
   open: boolean;
   onClose: () => void;
   /** Number of tickets the bulk action applies to, shown in the title. */
   selectedCount: number;
+  /** The custom fields that can be added. */
+  customFields: CustomField[];
   onApply?: (values: TicketsBulkModifyValues) => void;
 }
 
-export function TicketsBulkModifyModal({
-  open,
-  onClose,
-  selectedCount,
-  onApply,
-}: TicketsBulkModifyModalProps) {
-  const [values, setValues] = useState<TicketsBulkModifyValues>(DEFAULTS);
+/** Mounted only while the modal is open, so every opening starts blank. */
+function BulkModifyForm({ customFields, onClose, onApply }: Omit<TicketsBulkModifyModalProps, 'open' | 'selectedCount'>) {
+  const [values, setValues] = useState(DEFAULTS);
+  const patch = (changes: Partial<TicketsBulkModifyValues>) => setValues((v) => ({ ...v, ...changes }));
 
-  useEffect(() => {
-    if (open) setValues(DEFAULTS);
-  }, [open]);
+  return (
+    <>
+      <Stack gap="md">
+        <div className="lc-tbm-grid">
+          <Select
+            label="Agents"
+            placeholder="Assign Agents"
+            size="sm"
+            searchable
+            data={AGENT_OPTIONS}
+            value={values.agent || null}
+            onChange={(v) => patch({ agent: v ?? '' })}
+          />
+          <Select
+            label="Teams"
+            placeholder="Assign Teams"
+            size="sm"
+            searchable
+            data={TEAM_OPTIONS}
+            value={values.team || null}
+            onChange={(v) => patch({ team: v ?? '' })}
+          />
+          <Select
+            label="Assign Status"
+            placeholder="Assign status"
+            size="sm"
+            data={TICKETS_STATUS_OPTIONS}
+            value={values.status || null}
+            onChange={(v) => patch({ status: v ?? '' })}
+          />
+          <Select
+            className="lc-tbm-tags"
+            label="Assign Tags"
+            placeholder="All Tags"
+            size="sm"
+            data={TAG_OPTIONS}
+            value={values.tags || null}
+            onChange={(v) => patch({ tags: v ?? '' })}
+          />
+          <div className="lc-tbm-actions">
+            <span className="lc-tbm-label">Actions</span>
+            <Button
+              className={values.markStarred ? undefined : 'lc-tbm-quiet'}
+              variant="outline"
+              color={values.markStarred ? 'primary' : 'gray'}
+              size="sm"
+              leftSection={<Icon name="star" className="lc-tbm-star" />}
+              aria-pressed={values.markStarred}
+              onClick={() => patch({ markStarred: !values.markStarred })}
+            >
+              Mark Starred
+            </Button>
+          </div>
+        </div>
 
-  const set = <K extends keyof TicketsBulkModifyValues>(key: K, value: TicketsBulkModifyValues[K]) =>
-    setValues((v) => ({ ...v, [key]: value }));
+        <Textarea
+          label="Send message"
+          rows={3}
+          placeholder="Press Shift + Enter for a new line. Type '/' to browse canned responses."
+          value={values.note}
+          onChange={(e) => patch({ note: e.currentTarget.value })}
+        />
 
+        <CustomFieldsPicker
+          fields={customFields}
+          values={values.customFields}
+          onChange={(edits) => patch({ customFields: edits })}
+        />
+      </Stack>
+
+      <Modal.Footer>
+        <Button className="lc-tbm-clear" variant="subtle" color="red" size="sm" onClick={() => setValues(DEFAULTS)}>
+          Clear All
+        </Button>
+        <Button className="lc-tbm-quiet" variant="outline" color="gray" size="sm" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="filled" color="primary" size="sm" disabled={!hasChanges(values)} onClick={() => onApply?.(values)}>
+          Apply Changes
+        </Button>
+      </Modal.Footer>
+    </>
+  );
+}
+
+export function TicketsBulkModifyModal({ open, onClose, selectedCount, customFields, onApply }: TicketsBulkModifyModalProps) {
   return (
     <Modal
       centered
       opened={open}
       onClose={onClose}
       title={
-        <>
+        <span className="lc-tbm-title">
           <span className="lc-tbm-count">{selectedCount}</span> Ticket{selectedCount === 1 ? '' : 's'} selected
-        </>
+        </span>
       }
       size={719}
-      styles={{ content: { minHeight: 512 } }}
     >
-      <Stack gap="md">
-      <div className="lc-tbm-row">
-        <MenuSelectField
-          label="Agents"
-          placeholder="Assign Agents"
-          options={AGENT_OPTIONS}
-          value={values.agent}
-          onChange={(v) => set('agent', v)}
-          searchable
-        />
-        <MenuSelectField
-          label="Teams"
-          placeholder="Assign Teams"
-          options={TEAM_OPTIONS}
-          value={values.team}
-          onChange={(v) => set('team', v)}
-          searchable
-        />
-        <MenuSelectField
-          label="Assign Status"
-          placeholder="Assign Status"
-          options={[...TICKETS_STATUS_OPTIONS]}
-          value={values.status}
-          onChange={(v) => set('status', v)}
-        />
-      </div>
-      <NativeSelect
-        label="Assign Tags"
-        data={TAG_OPTIONS}
-        value={values.tags || TAG_OPTIONS[0]}
-        onChange={(e) => set('tags', e.currentTarget.value)}
-        size="sm"
-        className="lc-tbm-field"
-        w="100%"
-      />
-
-      <Textarea
-          label="Reply"
-          minRows={3}
-          placeholder="Press Shift + Enter for a new line. Type '/' to browse canned responses."
-          value={values.note}
-          onChange={(e) => set('note', e.currentTarget.value)}
-        />
-
-      <Stack gap="xs">
-        <Text variant="subtitle-2">Actions</Text>
-        <Button
-          variant="outline"
-          color="gray"
-          size="sm"
-          leftSection={<StarIcon />}
-          style={{ borderRadius: 999, alignSelf: 'flex-start' }}
-          onClick={() => set('markStarred', !values.markStarred)}
-        >
-          Mark Starred
-        </Button>
-      </Stack>
-      </Stack>
-      <Modal.Footer><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-          <Button variant="subtle" color="gray" size="sm" onClick={() => setValues(DEFAULTS)}>
-            Clear all
-          </Button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Button variant="subtle" color="gray" size="sm" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button variant="filled" color="primary" size="sm" onClick={() => onApply?.(values)}>
-              Apply changes
-            </Button>
-          </div>
-        </div></Modal.Footer>
+      <BulkModifyForm customFields={customFields} onClose={onClose} onApply={onApply} />
     </Modal>
   );
 }

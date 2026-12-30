@@ -318,3 +318,11 @@
   justify-content: center;
   padding: 16px 12px;
 }
+
+.lc-tickets-section__empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--lc-ts-dimmed);
+}

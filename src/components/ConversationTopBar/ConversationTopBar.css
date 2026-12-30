@@ -129,6 +129,8 @@
 }
 .lc-conv-top__available {
   position: absolute;
+  /* arceus buttons are positioned, so without this the call button's border paints over the pill. */
+  z-index: 1;
   top: -8px;
   left: 10px;
   display: inline-flex;

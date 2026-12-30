@@ -1,40 +1,109 @@
 /**
- * TicketsBulkModifyModal — field-label overrides + selected-count badge.
+ * TicketsBulkModifyModal — field grid, custom field rows and selected-count badge.
  */
-.lc-tbm-row {
+.lc-tbm-title {
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--mantine-color-dark);
 }
-.lc-tbm-row .lc-select {
-  flex: 1 1 0;
-}
-
-.lc-tbm-field {
-  --lc-select-label: var(--mantine-color-dark);
-}
-.lc-select[data-size='sm'].lc-tbm-field {
-  --label-fz: 12px;
-  --label-lh: 16px;
-}
-
-.lc-tbm-select-trigger {
-  width: 100%;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lc-tbm-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  padding: 1px 6px;
-  border-radius: 100px;
-  background: var(--mantine-color-primary-6);
+  min-width: 23px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--mantine-color-primary-7);
   color: var(--mantine-color-white);
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
+}
+
+.lc-tbm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.lc-tbm-tags {
+  grid-column: span 2;
+}
+.lc-tbm-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (max-width: 600px) {
+  .lc-tbm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-tbm-tags {
+    grid-column: auto;
+  }
+  .lc-tbm-field-picker.lc-tbm-field-picker {
+    width: 100%;
+  }
+}
+
+.lc-tbm-label {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--mantine-color-dark);
+}
+.lc-tbm-quiet.mantine-Button-root {
+  border-color: var(--mantine-color-gray-3);
+}
+.lc-tbm-star {
+  fill: currentColor;
+  color: var(--mantine-color-dark);
+}
+
+.lc-tbm-field-picker {
+  width: calc((200% - 16px) / 3); /* two of the grid's three columns, like Assign Tags */
+}
+.lc-tbm-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--mantine-color-gray-0);
+}
+.lc-tbm-field-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Each level steps in from the one above, keeping the right edges aligned.
+   (Siblings, not :nth-child: Mantine renders other elements between the dropdowns.) */
+.lc-tbm-field-levels > .mantine-Select-root ~ .mantine-Select-root {
+  margin-left: 24px;
+}
+.lc-tbm-field-levels > .mantine-Select-root ~ .mantine-Select-root ~ .mantine-Select-root {
+  margin-left: 48px;
+}
+.lc-tbm-field-remove {
+  margin-top: 24px; /* the field label's height, so the bin lines up with the first dropdown */
+}
+.lc-tbm-field-overwrite {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.lc-tbm-field-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mantine-color-error);
+}
+
+.lc-tbm-clear {
+  margin-right: auto;
 }

@@ -2,6 +2,7 @@ import { type TicketChannel } from '../components/TicketListItem';
 import { type ComponentProps } from 'react';
 import { MessageBubble } from '../components/MessageBubble';
 import { CrmTicketCreate, type TicketDetailsField, type TicketDetailsSection } from '../components/TicketDetailsPanel';
+import { type CustomField } from '../components/TicketsBulkModifyModal';
 import { type EmailMessageProps } from '../components/EmailMessage';
 import { EMAIL_FEATURE_THREADS, EMAIL_FEATURE_TICKETS } from './emailTicketsDemo';
 import { EXTRA_CRM_PARTNERS, INTEGRATION_CATEGORIES } from './settingsDemo';
@@ -280,6 +281,7 @@ export const TICKET_CUSTOM_FIELDS: TicketDetailsField[] = [
     id: 'issue-category',
     label: 'Issue category',
     type: 'cascading',
+    levelLabels: ['Sub-category', 'Reason'],
     options: [
       {
         value: 'product',
@@ -350,6 +352,15 @@ export const TICKET_CUSTOM_FIELDS: TicketDetailsField[] = [
       },
     ],
   },
+];
+
+const toOption = (label: string) => ({ value: label.toLowerCase(), label });
+
+/** Custom fields the bulk "Modify" modal can fill in: every one above that has options, plus two placeholders. */
+export const BULK_MODIFY_FIELDS: CustomField[] = [
+  { id: 'destination', label: 'Destination', options: ['Mumbai', 'Delhi', 'Bengaluru', 'Singapore'].map(toOption) },
+  ...TICKET_CUSTOM_FIELDS.flatMap(({ id, label, options, levelLabels }) => (options ? [{ id, label, options, levelLabels }] : [])),
+  { id: 'language', label: 'Language', options: ['English', 'Hindi', 'Tamil', 'Kannada'].map(toOption) },
 ];
 
 export const TICKET_DETAIL_SECTIONS: TicketDetailsSection[] = [
