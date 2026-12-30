@@ -7,17 +7,12 @@ import { DEMO_SCHEDULED_BROADCASTS } from './broadcastDemo';
 /** Demo value: the real product has no billing source for this yet. */
 export const MONTHLY_PLAN_FEE = 25_000;
 const DAYS_PER_MONTH = 30;
-/** Fewer days than this and a month-end projection is mostly noise. */
-const MIN_DAYS_TO_PROJECT = 7;
 
 export const planFee = (days: number) => (MONTHLY_PLAN_FEE * days) / DAYS_PER_MONTH;
 
 /** Sales for every rupee spent; null when nothing was spent. */
 export const returnPerRupee = (revenue: number, spend: number) => (spend > 0 ? revenue / spend : null);
 
-/** Month-end figure at the current pace; null when it is too early to say. */
-export const projectMonth = (toDate: number, daysElapsed: number) =>
-  daysElapsed < MIN_DAYS_TO_PROJECT ? null : (toDate / daysElapsed) * DAYS_PER_MONTH;
 
 /** How many whole days the wallet lasts; null when nothing is being spent. */
 export const daysOfBalance = (balance: number, dailyCharges: number) =>
@@ -25,15 +20,26 @@ export const daysOfBalance = (balance: number, dailyCharges: number) =>
 
 const RUPEES = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 export const rupees = (n: number) => RUPEES.format(n);
+/** ₹60k. en-US because en-IN writes thousands as "T". */
+const SHORT = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+export const shortRupees = (n: number) => `₹${SHORT.format(n).replace('K', 'k')}`;
 /** ₹9.9, for "in sales per ₹1". */
 export const ratio = (n: number) => `₹${n.toFixed(1)}`;
+
+interface Campaign {
+  name: string;
+  revenue: number;
+  cost: number;
+}
 
 export interface Source {
   name: 'Broadcasts' | 'Flows';
   cost: number;
   revenue: number;
   previousRevenue: number;
-  top: { name: string; revenue: number; cost: number }[];
+  top: Campaign[];
+  /** The three that sold least, the weakest last. */
+  low: Campaign[];
 }
 
 interface Amounts {
@@ -58,35 +64,40 @@ export interface Period {
   days: number;
   /** What the previous figures cover, for "up 12% on …". */
   comparedWith: string;
-  charges: { category: string; amount: number }[];
+  /** Message charges by kind, with what each cost in the stretch compared against. */
+  charges: { category: string; amount: number; previous: number }[];
   sources: Source[];
   orders: number;
   influenced: number;
   weeks: Week[];
+  /** First and last day, for a custom range. The fixed periods work theirs out from today. */
+  dates?: [Date, Date];
 }
 
-const charges = (marketing: number, utility: number, authentication: number) => [
-  { category: 'Marketing', amount: marketing },
-  { category: 'Utility', amount: utility },
-  { category: 'Authentication', amount: authentication },
-  { category: 'Service', amount: 0 },
+type Kinds = [marketing: number, utility: number, authentication: number];
+/** `before` adds up to what the weeks' `previous.charges` do. */
+const charges = (now: Kinds, before: Kinds) => [
+  ...['Marketing', 'Utility', 'Authentication'].map((category, i) => ({ category, amount: now[i], previous: before[i] })),
+  { category: 'Service', amount: 0, previous: 0 },
 ];
 
-const source = (name: Source['name'], cost: number, revenue: number, previousRevenue: number, names: string[]): Source => ({
+/** Named campaigns as fixed shares of their source's sales and message cost. */
+const campaigns = (names: string[], revenue: number, cost: number, shares: [revenue: number, cost: number][]) =>
+  names.map((name, i) => ({ name, revenue: Math.round(revenue * shares[i][0]), cost: Math.round(cost * shares[i][1]) }));
+
+const source = (name: Source['name'], cost: number, revenue: number, previousRevenue: number, top: string[], low: string[]): Source => ({
   name,
   cost,
   revenue,
   previousRevenue,
-  // The top three of each, as fixed shares of its total.
-  top: names.map((top, i) => ({
-    name: top,
-    revenue: Math.round(revenue * [0.34, 0.22, 0.14][i]),
-    cost: Math.round(cost * [0.27, 0.24, 0.12][i]),
-  })),
+  top: campaigns(top, revenue, cost, [[0.34, 0.27], [0.22, 0.24], [0.14, 0.12]]),
+  low: campaigns(low, revenue, cost, [[0.06, 0.09], [0.04, 0.08], [0.025, 0.07]]),
 });
 
 const BROADCAST_TOP = ['Diwali Mega Sale Blast', 'Weekend Flash Sale', 'VIP Early Access'];
 const FLOW_TOP = ['Abandoned Cart Recovery', 'Back in Stock Alert', 'New Customer Onboarding'];
+const BROADCAST_LOW = ['Loyalty Points Reminder', 'Monthly Newsletter', 'Store Timings Update'];
+const FLOW_LOW = ['Post-purchase Feedback', 'Birthday Greeting', 'Order Review Request'];
 
 type Triple = [revenue: number, charges: number, orders: number];
 const amounts = ([revenue, spent, orders]: Triple): Amounts => ({ revenue, charges: spent, orders });
@@ -105,10 +116,10 @@ export const PERIODS: Period[] = [
     title: 'this month so far',
     days: 20,
     comparedWith: 'the same days last month',
-    charges: charges(40_100, 6_900, 1_200),
+    charges: charges([40_100, 6_900, 1_200], [36_400, 7_100, 1_100]),
     sources: [
-      source('Broadcasts', 35_400, 362_000, 351_000, BROADCAST_TOP),
-      source('Flows', 12_800, 278_000, 220_000, FLOW_TOP),
+      source('Broadcasts', 35_400, 362_000, 351_000, BROADCAST_TOP, BROADCAST_LOW),
+      source('Flows', 12_800, 278_000, 220_000, FLOW_TOP, FLOW_LOW),
     ],
     orders: 412,
     influenced: 310_000,
@@ -126,10 +137,10 @@ export const PERIODS: Period[] = [
     title: 'last month',
     days: 30,
     comparedWith: 'the month before',
-    charges: charges(55_400, 9_300, 1_600),
+    charges: charges([55_400, 9_300, 1_600], [61_000, 9_600, 1_600]),
     sources: [
-      source('Broadcasts', 49_100, 512_000, 548_000, BROADCAST_TOP),
-      source('Flows', 17_200, 368_000, 357_000, FLOW_TOP),
+      source('Broadcasts', 49_100, 512_000, 548_000, BROADCAST_TOP, BROADCAST_LOW),
+      source('Flows', 17_200, 368_000, 357_000, FLOW_TOP, FLOW_LOW),
     ],
     orders: 566,
     influenced: 402_000,
@@ -146,10 +157,10 @@ export const PERIODS: Period[] = [
     title: 'last 90 days',
     days: 90,
     comparedWith: 'the 90 days before',
-    charges: charges(159_600, 26_900, 4_500),
+    charges: charges([159_600, 26_900, 4_500], [149_800, 25_600, 4_200]),
     sources: [
-      source('Broadcasts', 141_300, 1_420_000, 1_310_000, BROADCAST_TOP),
-      source('Flows', 49_700, 990_000, 740_000, FLOW_TOP),
+      source('Broadcasts', 141_300, 1_420_000, 1_310_000, BROADCAST_TOP, BROADCAST_LOW),
+      source('Flows', 49_700, 990_000, 740_000, FLOW_TOP, FLOW_LOW),
     ],
     orders: 1_548,
     influenced: 1_130_000,
@@ -173,13 +184,18 @@ export function totalsOf(period: Period) {
   const change = changeOf(revenue, previousRevenue);
   /** The same stretch of the earlier period, so projected days are left out. */
   const before = (key: keyof Amounts) => period.weeks.filter((w) => !w.projected).reduce((sum, w) => sum + w.previous[key], 0);
+  const spend = messageCharges + fee;
+  const previousSpend = before('charges') > 0 ? before('charges') + fee : null;
   return {
     messageCharges,
     fee,
-    spend: messageCharges + fee,
+    spend,
+    previousSpend,
     revenue,
     change,
-    spendChange: before('charges') > 0 ? changeOf(messageCharges + fee, before('charges') + fee) : null,
+    spendChange: previousSpend === null ? null : changeOf(spend, previousSpend),
+    /** Sales per rupee against the same stretch before. */
+    returnChange: previousSpend === null ? null : changeOf(revenue / spend, previousRevenue / previousSpend),
     ordersChange: changeOf(period.orders, before('orders')),
     /** The source that moved revenue most in the direction it went. */
     mover: [...period.sources].sort((a, b) => (revenue >= previousRevenue ? gain(b) - gain(a) : gain(a) - gain(b)))[0].name,
@@ -244,11 +260,13 @@ export function spendBySource(period: Period) {
   ];
 }
 
-/** What the money was spent on, largest first. */
+/** What the money was spent on, largest first. `previous` is null when there is no earlier stretch. */
 export function spendRows(period: Period) {
+  const comparable = totalsOf(period).previousSpend !== null;
+  const fee = planFee(period.days);
   return [
-    { label: `Plan fee (${period.days} days)`, amount: planFee(period.days) },
-    ...period.charges.map((c) => ({ label: `${c.category} messages`, amount: c.amount })),
+    { label: `Plan fee (${period.days} days)`, amount: fee, previous: comparable ? fee : null },
+    ...period.charges.map((c) => ({ label: `${c.category} messages`, amount: c.amount, previous: comparable ? c.previous : null })),
   ]
     .filter((r) => r.amount > 0)
     .sort((a, b) => b.amount - a.amount);
@@ -332,6 +350,20 @@ const dated = () => {
   return days.map((day, i) => ({ ...day, date: new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days.length - 1) + i) }));
 };
 
+/** "1 Dec – 20 Dec 2026": the days a period's figures cover. Projected days are not in them. */
+export function dateRangeOf(period: Period) {
+  const now = new Date(demoNow());
+  const [year, month] = [now.getFullYear(), now.getMonth()];
+  const [from, to] =
+    period.dates ??
+    (period.id === 'last'
+      ? [new Date(year, month - 1, 1), new Date(year, month, 0)]
+      : [new Date(year, month, now.getDate() - period.days + 1), now]);
+  const end = `${shortDay(to)} ${to.getFullYear()}`;
+  if (isoDay(from) === isoDay(to)) return end;
+  return `${shortDay(from)}${from.getFullYear() === to.getFullYear() ? '' : ` ${from.getFullYear()}`} – ${end}`;
+}
+
 /** As `<input type="date">` writes it. */
 const isoDay = (date: Date) => date.toLocaleDateString('en-CA');
 const shortDay = (date: Date) => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -365,6 +397,7 @@ export function customPeriod(from: string, to: string): Period | null {
     id: 'custom',
     label: 'Custom',
     title,
+    dates: [range[0].date, range[range.length - 1].date],
     days: range.length,
     comparedWith: 'the same days a month earlier',
     charges: PERIODS[0].charges.map(({ category }) => ({
@@ -373,20 +406,20 @@ export function customPeriod(from: string, to: string): Period | null {
         const all = d.period.charges.reduce((n, c) => n + c.amount, 0);
         return chargesOf(d) * ((d.period.charges.find((c) => c.category === category)?.amount ?? 0) / all);
       }),
+      previous: sum((d) => {
+        const all = d.period.charges.reduce((n, c) => n + c.previous, 0);
+        return (d.previous.spend - planFee(1)) * ((d.period.charges.find((c) => c.category === category)?.previous ?? 0) / all);
+      }),
     })),
-    sources: PERIODS[0].sources.map(({ name, top }) => {
+    sources: PERIODS[0].sources.map(({ name, top, low }) => {
       const of = (p: Period) => p.sources.find((s) => s.name === name)!;
       const revenue = sum((d) => d.current.revenue * share(d, (p) => of(p).revenue, (s) => s.revenue));
       const cost = sum((d) => chargesOf(d) * share(d, (p) => of(p).cost, (s) => s.cost));
       const previousRevenue = sum((d) => d.previous.revenue * share(d, (p) => of(p).previousRevenue, (s) => s.previousRevenue));
       const whole = PERIODS[0].sources.find((s) => s.name === name)!;
-      return {
-        name,
-        revenue,
-        cost,
-        previousRevenue,
-        top: top.map((t) => ({ name: t.name, revenue: Math.round((t.revenue / whole.revenue) * revenue), cost: Math.round((t.cost / whole.cost) * cost) })),
-      };
+      const scaled = (list: typeof top) =>
+        list.map((t) => ({ name: t.name, revenue: Math.round((t.revenue / whole.revenue) * revenue), cost: Math.round((t.cost / whole.cost) * cost) }));
+      return { name, revenue, cost, previousRevenue, top: scaled(top), low: scaled(low) };
     }),
     orders: sum((d) => d.current.orders),
     influenced: sum((d) => d.current.revenue * (d.period.influenced / d.period.sources.reduce((n, s) => n + s.revenue, 0))),
@@ -431,14 +464,14 @@ export function walletOf(balance: number, dailyCharges = HEALTH.dailyCharges) {
   return { state: low ? 'low' : 'healthy', status: low ? 'Low balance' : 'Healthy', label: 'Wallet balance', value: rupees(balance), note: lasts, warning: low } as const;
 }
 
-export function healthOf(now: number, balance = HEALTH.balance) {
+export function healthOf(now: number, balance = HEALTH.balance, failedPercent = HEALTH.failedPercent) {
   const next = nextBroadcast(now);
-  const failing = HEALTH.failedPercent > HIGH_FAILED_PERCENT;
+  const failing = failedPercent > HIGH_FAILED_PERCENT;
   return {
     wallet: walletOf(balance),
     failed: {
       label: 'Failed messages',
-      value: `${HEALTH.failedPercent}%`,
+      value: `${failedPercent}%`,
       note: failing ? 'Higher than usual' : 'Within the normal range',
       warning: failing,
     },

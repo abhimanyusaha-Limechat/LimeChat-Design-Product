@@ -60,6 +60,7 @@ const SCREEN_STATES: Record<string, readonly ScreenState[]> = {
     { id: 'wallet-healthy', label: 'Wallet: healthy' },
     { id: 'wallet-empty', label: 'Wallet: no balance' },
     { id: 'wallet-credit', label: 'Wallet: on credit' },
+    { id: 'messages-failing', label: 'Messages: failing' },
     ZERO_STATE,
   ],
   'automation/tasks': [WITH_DATA, ZERO_STATE, NO_SEARCH_RESULTS, NO_FILTER_RESULTS],

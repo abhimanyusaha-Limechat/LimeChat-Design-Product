@@ -6,6 +6,9 @@
   --green: var(--v3-primary-dark);
   container-type: inline-size;
   height: 100%;
+  /* Keeps absolutely placed children, such as screen-reader text, scrolling with the page.
+     Without it they stretch the app shell, which then scrolls and leaves a gap below. */
+  position: relative;
   overflow-y: auto;
   background: var(--v3-white);
   color: var(--v3-text-dark);

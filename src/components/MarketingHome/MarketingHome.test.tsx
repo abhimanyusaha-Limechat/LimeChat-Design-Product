@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MarketingHome } from './MarketingHome';
 import { ReturnChart } from './ReturnChart';
 import { Suggestions } from './Suggestions';
-import { PERIODS, SUGGESTIONS, customBounds, customPeriod, daysOfBalance, nextBroadcast, planFee, projectMonth, returnPerRupee, totalsOf, walletOf } from '../../data/marketingHomeDemo';
+import { PERIODS, SUGGESTIONS, customBounds, customPeriod, dateRangeOf, demoNow, daysOfBalance, nextBroadcast, planFee, returnPerRupee, totalsOf, walletOf } from '../../data/marketingHomeDemo';
 
 beforeEach(() => {
   window.location.hash = '#/marketing/home';
@@ -12,11 +12,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('return maths', () => {
-  it('pro-rates the plan fee, and refuses to divide by or project from too little', () => {
+  it('pro-rates the plan fee, and refuses to divide by nothing', () => {
     expect(planFee(15)).toBe(12_500);
     expect(returnPerRupee(100, 0)).toBeNull();
-    expect(projectMonth(640_000, 20)).toBe(960_000);
-    expect(projectMonth(640_000, 6)).toBeNull();
     expect(daysOfBalance(15_000, 2_410)).toBe(6);
     expect(daysOfBalance(15_000, 0)).toBeNull();
   });
@@ -48,18 +46,16 @@ describe('MarketingHome', () => {
     for (const name of ['Last month', 'Last 90 days']) {
       await userEvent.click(screen.getByRole('tab', { name }));
       expect(screen.getByRole('heading', { level: 1, name: `Marketing, ${name.toLowerCase()}` })).toBeTruthy();
-      expect(screen.getByText('Lasts about 6 days').closest('li')?.dataset.warning).toBe('true');
+      expect(screen.getByText(/Lasts about 6 days/).closest('li')?.dataset.warning).toBe('true');
     }
   });
 
-  it('leads with the return and drops the projection for past periods', async () => {
+  it('leads with the return for the period picked', async () => {
     render(<MarketingHome />);
-    expect(screen.getByRole('heading', { name: 'You got back ₹9.9 in sales for every ₹1 spent' })).toBeTruthy();
-    expect(screen.getByText(/On pace for about/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'You got back ₹9.9 Up 6% in sales for every ₹1 spent' })).toBeTruthy();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Last month' }));
-    expect(screen.getByRole('heading', { name: 'You got back ₹9.6 in sales for every ₹1 spent' })).toBeTruthy();
-    expect(screen.queryByText(/On pace for about/)).toBeNull();
+    expect(screen.getByRole('heading', { name: /^You got back ₹9\.6 (Up|Down) [0-9]+% in sales for every ₹1 spent$/ })).toBeTruthy();
   });
 
   it('puts each figure’s change beside it', () => {
@@ -68,6 +64,13 @@ describe('MarketingHome', () => {
       (name) => screen.getByRole('heading', { name }).nextElementSibling?.textContent,
     );
     expect(changes).toEqual(['₹6,40,000 Up 12%', '₹64,867 Up 6%', '412 Up 12%']);
+  });
+
+  it('says which days the figures cover', () => {
+    const year = new Date(demoNow()).getFullYear();
+    expect(dateRangeOf(PERIODS[0])).toMatch(new RegExp(`^1 \\S+ – 20 \\S+ ${year}$`));
+    const { max } = customBounds();
+    expect(dateRangeOf(customPeriod(max, max)!)).toMatch(new RegExp(`^20 \\S+ ${year}$`));
   });
 
   it('takes custom dates, and says so when they are the wrong way round', async () => {
@@ -80,7 +83,7 @@ describe('MarketingHome', () => {
     render(<MarketingHome />);
     await userEvent.click(screen.getByRole('tab', { name: 'Custom' }));
     fireEvent.change(screen.getByLabelText('From'), { target: { value: monthStart } });
-    expect(screen.getByRole('heading', { name: 'You got back ₹9.9 in sales for every ₹1 spent' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'You got back ₹9.9 Up 6% in sales for every ₹1 spent' })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('To'), { target: { value: min } });
     expect(screen.getByRole('alert').textContent).toContain('on or before');
@@ -91,7 +94,7 @@ describe('MarketingHome', () => {
     const wallet = await screen.findByRole('button', { name: 'Wallet' });
     await userEvent.click(wallet);
     expect(wallet.getAttribute('aria-current')).toBe('true');
-    expect(document.activeElement?.textContent).toContain('Wallet balance');
+    expect(document.activeElement?.textContent).toContain('Recharge your wallet');
   });
 
   it('shows where the wallet stands in a chip, in each of its states', () => {
@@ -102,6 +105,21 @@ describe('MarketingHome', () => {
     expect(screen.getByRole('button', { name: 'Wallet ₹4,500, On credit' }).textContent).toBe('−₹4,500');
   });
 
+  it('says when messages are failing', () => {
+    window.location.hash = '#/marketing/home?state=messages-failing';
+    render(<MarketingHome />);
+    expect(screen.getByRole('heading', { name: 'Messages are failing' }).closest('li')?.dataset.warning).toBe('true');
+  });
+
+  it('compares each kind of spend with the stretch before, adding up to its weeks', () => {
+    for (const period of PERIODS) {
+      const before = period.weeks.filter((w) => !w.projected).reduce((n, w) => n + w.previous.charges, 0);
+      expect(period.charges.reduce((n, c) => n + c.previous, 0)).toBe(before);
+    }
+    render(<MarketingHome />);
+    expect(screen.getByText('62% of spend, ₹36,400 the same days last month')).toBeTruthy();
+  });
+
   it('goes from a figure to the broadcast and flow breakdown', async () => {
     render(<MarketingHome />);
     await userEvent.click(await screen.findByRole('button', { name: 'See breakdown for you earned' }));
@@ -109,12 +127,16 @@ describe('MarketingHome', () => {
     expect(screen.getByRole('button', { name: 'Campaigns' }).getAttribute('aria-current')).toBe('true');
   });
 
-  it('jumps to the projections, for the running month only', async () => {
+  it('lists the three lowest sellers beside the top three, each below every top one', async () => {
     render(<MarketingHome />);
-    await userEvent.click(await screen.findByRole('button', { name: 'See projections' }));
-    expect(document.activeElement?.textContent).toContain('Sales for every');
-    await userEvent.click(screen.getByRole('tab', { name: 'Last month' }));
-    expect(screen.queryByRole('button', { name: 'See projections' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Lowest-selling flows' })).toBeTruthy();
+    for (const { sources } of PERIODS) {
+      for (const { top, low, revenue } of sources) {
+        expect(low).toHaveLength(3);
+        expect(Math.max(...low.map((c) => c.revenue))).toBeLessThan(Math.min(...top.map((c) => c.revenue)));
+        expect([...top, ...low].reduce((n, c) => n + c.revenue, 0)).toBeLessThanOrEqual(revenue);
+      }
+    }
   });
 
   it('downloads a summary that says what was counted', async () => {
@@ -145,7 +167,7 @@ describe('MarketingHome', () => {
   it('puts what to do next above the charts', () => {
     render(<MarketingHome />);
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles.indexOf('Grow your revenue')).toBeLessThan(titles.indexOf('Sales for every ₹1 spent'));
+    expect(titles.indexOf('We found ways to increase your revenue')).toBeLessThan(titles.indexOf('Sales for every ₹1 spent'));
   });
 
   it('explains the counting from the info icon', async () => {
@@ -171,16 +193,18 @@ describe('MarketingHome', () => {
 
   it('opens a suggestion, and explains its estimate without opening it', async () => {
     const onOpen = vi.fn();
-    render(<Suggestions suggestions={SUGGESTIONS.slice(0, 1)} projected={null} onOpen={onOpen} />);
+    render(<Suggestions suggestions={SUGGESTIONS.slice(0, 1)} onOpen={onOpen} />);
     await userEvent.click(screen.getByRole('button', { name: /^How we estimated this/ }));
     expect((await screen.findByRole('tooltip')).textContent).toContain('1,900 carts');
     expect(onOpen).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Open flows' }));
     expect(onOpen).toHaveBeenCalledWith('automation-flows');
+    await userEvent.click(screen.getByRole('heading', { name: SUGGESTIONS[0].title }));
+    expect(onOpen).toHaveBeenCalledTimes(2);
   });
 
   it('says so when there is nothing to suggest', () => {
-    render(<Suggestions suggestions={[]} projected={null} onOpen={() => {}} />);
+    render(<Suggestions suggestions={[]} onOpen={() => {}} />);
     expect(screen.getByText('Nothing to suggest right now.')).toBeTruthy();
   });
 });

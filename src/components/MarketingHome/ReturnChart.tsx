@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { Tooltip } from '../Tooltip';
 import { planFee, ratio, returnPerRupee, rupees, type Period } from '../../data/marketingHomeDemo';
 
@@ -36,7 +37,7 @@ export function ReturnChart({ period }: { period: Period }) {
       : `${last.returned > first.returned ? 'Up' : 'Down'} from ${from} in ${first.label} to ${to} in ${last.label}.`;
 
   return (
-    <section className="lc-mh__card" data-section="projections" aria-labelledby="lc-mh-chart-title" data-anchor="marketing-home-chart">
+    <section className="lc-mh__card lc-mh__returns" data-section="projections" aria-labelledby="lc-mh-chart-title" data-anchor="marketing-home-chart">
       <div>
         <h2 id="lc-mh-chart-title">Sales for every ₹1 spent</h2>
         {actual.length > 1 && <p className="lc-mh__muted">{trend}</p>}
@@ -101,30 +102,34 @@ export function ReturnChart({ period }: { period: Period }) {
         </div>
       </div>
       <details className="lc-mh__details">
-        <summary>View sales and spend as a table</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Dates</th>
-              <th scope="col">Sales</th>
-              <th scope="col">Spend</th>
-              <th scope="col">Sales per ₹1</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.label}>
-                <th scope="row">
-                  {r.label}
-                  {r.projected && ' (projected)'}
-                </th>
-                <td>{rupees(r.revenue)}</td>
-                <td>{rupees(r.spend)}</td>
-                <td>{ratio(r.returned)}</td>
+        <summary className="lc-mh__info" aria-label="View sales and spend as a table" title="View sales and spend as a table">
+          <Icon name="info-circle" size={16} />
+        </summary>
+        <div className="lc-mh__details-panel">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Dates</th>
+                <th scope="col">Sales</th>
+                <th scope="col">Spend</th>
+                <th scope="col">Sales per ₹1</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label}>
+                  <th scope="row">
+                    {r.label}
+                    {r.projected && ' (projected)'}
+                  </th>
+                  <td>{rupees(r.revenue)}</td>
+                  <td>{rupees(r.spend)}</td>
+                  <td>{ratio(r.returned)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </section>
   );

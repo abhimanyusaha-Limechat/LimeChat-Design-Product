@@ -48,10 +48,37 @@
   box-shadow: inset 4px 0 0 var(--v3-green-primary);
 }
 
-.lc-mh-nav button:focus-visible,
-.lc-mh [data-section]:focus {
+.lc-mh-nav button:focus-visible {
   outline: 2px solid var(--v3-green-primary);
   outline-offset: -2px;
+}
+
+/* Marks the part a jump landed on: an AI-gradient stroke that fades once it has been seen.
+   The clear outline is what shows in forced-colour modes. */
+.lc-mh [data-section]:focus {
+  position: relative;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.lc-mh [data-section]:focus::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  background: var(--v3-green-primary) url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: lc-mh-seen 400ms ease 2s forwards;
+}
+
+@keyframes lc-mh-seen {
+  to {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 900px) {
@@ -83,6 +110,9 @@
   height: 100%;
   padding: 24px 32px 48px;
   box-sizing: border-box;
+  /* Keeps absolutely placed children, such as screen-reader text, scrolling with the page.
+     Without it they stretch the app shell, which then scrolls and leaves a gap below. */
+  position: relative;
   overflow-y: auto;
   background: var(--v3-grey-100);
   color: var(--v3-text-dark);
@@ -316,14 +346,19 @@
   grid-template-columns: minmax(256px, 1fr) minmax(auto, 743px);
   gap: var(--v3-space-8);
   padding: var(--v3-space-8);
+  /* Outer radius = inner radius + the gap between the two edges (padding and stroke). */
+  border-radius: calc(var(--v3-radius-8) + var(--v3-space-8) + 1px);
+}
+
+/* The hero's wash, also behind the card that asks for attention. */
+.lc-mh__summary,
+.lc-mh .lc-mh__health {
   border-color: transparent;
   background:
     linear-gradient(rgb(247 249 248 / 89%), rgb(247 249 248 / 89%)) padding-box,
     url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100% padding-box,
     linear-gradient(rgb(247 249 248 / 25%), rgb(247 249 248 / 25%)) border-box,
     url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100% border-box;
-  /* Outer radius = inner radius + the gap between the two edges (padding and stroke). */
-  border-radius: calc(var(--v3-radius-8) + var(--v3-space-8) + 1px);
 }
 
 .lc-mh__hero {
@@ -335,21 +370,31 @@
   border: 1px solid transparent;
 }
 
-/* Text art of rising sales, faint, in the free corner. */
+/* Text art of rising sales, faint, in the free corner above the sentence. */
 .lc-mh__hero::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: url('../../assets/ascii-rise.svg') right bottom / auto 100% no-repeat;
-  opacity: 0.11;
+  /* At the drawing's own size (140×84), so every mark stays crisp. */
+  background: url('../../assets/ascii-rise.svg') right var(--v3-space-16) top var(--v3-space-12) no-repeat;
+  opacity: 0.18;
   pointer-events: none;
-  mask-image: linear-gradient(90deg, transparent 25%, #000 70%);
 }
 
 /* A 24px target that still fits the line. */
 .lc-mh__hero .lc-mh__info {
   padding: 5px;
+}
+
+/* The days the figures cover, on the sentence's line; it wraps whole when there is no room. */
+.lc-mh__dates {
+  margin-left: var(--v3-space-12);
+  color: var(--mh-muted);
+  font-size: var(--v3-text-xs-size);
+  /* Lifts the smaller text so its middle meets the sentence's. */
+  vertical-align: 2px;
+  white-space: nowrap;
 }
 
 /* Inline, so the info button follows its last word without being part of the heading. */
@@ -362,7 +407,8 @@
 
 /* Figma "AI/Shader deep", clipped to the text. The solid colour shows if the image does not load. */
 .lc-mh__hero :is(strong, .lc-mh__gradient),
-.lc-mh__grow-head strong {
+.lc-mh__grow h2,
+.lc-mh__spend h2 {
   background: var(--v3-text-dark) url('../../assets/ai-shader-deep.webp') 0 0 / 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -371,7 +417,8 @@
 
 /* Small text stays in the darker part of the shader, clear of the pale lime at its base. */
 .lc-mh__hero .lc-mh__gradient,
-.lc-mh__grow-head strong {
+.lc-mh__grow h2,
+.lc-mh__spend h2 {
   background-size: 100% 140%;
 }
 
@@ -380,6 +427,14 @@
   width: fit-content;
   font-size: 56px;
   line-height: 64px;
+}
+
+/* The big number and its change, level with each other. */
+.lc-mh__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--v3-space-8);
 }
 
 .lc-mh .lc-mh__hero > p {
@@ -439,8 +494,8 @@
   cursor: pointer;
 }
 
-/* Stays clickable above the button that covers the figure or row. */
-:is(.lc-mh__stat, .lc-mh__suggestions) .lc-mh__info {
+/* Stays clickable above the button that covers the figure. */
+.lc-mh__stat .lc-mh__info {
   position: relative;
   z-index: 1;
 }
@@ -473,25 +528,6 @@
 button.lc-mh__pill:hover {
   border-color: color-mix(in srgb, var(--v3-primary) 40%, var(--v3-white));
   box-shadow: 0 3px 10px rgb(3 3 3 / 7%);
-}
-
-/* The quiet form, on the headline's line; it drops below only when the column is too narrow. */
-button.lc-mh__hero-action,
-button.lc-mh__hero-action:hover {
-  margin-left: var(--v3-space-4);
-  padding: 0 var(--v3-space-4);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-weight: 400;
-  vertical-align: middle;
-  /* "middle" follows the small body text; this centres it on the larger headline beside it. */
-  position: relative;
-  top: -4px;
-}
-
-button.lc-mh__hero-action:hover {
-  background: rgb(255 255 255 / 70%);
 }
 
 button.lc-mh__pill:focus-visible {
@@ -558,7 +594,7 @@ button.lc-mh__pill:focus-visible {
   font-size: var(--v3-h2-size);
 }
 
-.lc-mh__figure .lc-mh__change {
+:is(.lc-mh__figure, .lc-mh__headline) .lc-mh__change {
   margin-left: var(--v3-space-4);
   padding: 2px var(--v3-space-8);
   border-radius: 999px;
@@ -569,11 +605,11 @@ button.lc-mh__pill:focus-visible {
   vertical-align: middle;
 }
 
-.lc-mh__figure .lc-mh__change[data-neutral='true'] {
+:is(.lc-mh__figure, .lc-mh__headline) .lc-mh__change[data-neutral='true'] {
   background: var(--v3-background-gray-light);
 }
 
-.lc-mh__figure .lc-mh__change[data-down='true']:not([data-neutral]) {
+:is(.lc-mh__figure, .lc-mh__headline) .lc-mh__change[data-down='true']:not([data-neutral]) {
   background: var(--v3-background-warning-light);
 }
 
@@ -586,12 +622,6 @@ button.lc-mh__pill:focus-visible {
   font-size: var(--v3-h2-size);
   font-weight: 700;
   line-height: var(--v3-h2-line);
-}
-
-.lc-mh__total span {
-  color: var(--mh-muted);
-  font-size: var(--v3-body-b2-size);
-  font-weight: 400;
 }
 
 /* Lone figures, not columns of them. */
@@ -635,59 +665,6 @@ button.lc-mh__pill:focus-visible {
   outline-offset: 2px;
 }
 
-/* --- Sending health ------------------------------------------------------ */
-.lc-mh .lc-mh__health {
-  padding: 0;
-}
-
-/* Stacked in its column; the three share whatever height the card beside it has. */
-.lc-mh__health ul {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.lc-mh__health li {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--v3-space-12);
-  padding: var(--v3-space-16) 24px;
-}
-
-.lc-mh__health li + li {
-  border-top: 1px solid var(--mh-line);
-}
-
-.lc-mh__health li > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.lc-mh__health h3 {
-  color: var(--mh-muted);
-  font-size: var(--v3-text-xs-size);
-  font-weight: 400;
-  line-height: 18px;
-}
-
-.lc-mh__health-value {
-  overflow: hidden;
-  font-size: var(--v3-h4-size);
-  font-weight: 700;
-  line-height: var(--v3-h4-line);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lc-mh__health [data-warning='true'] .lc-mh__muted {
-  display: flex;
-  align-items: center;
-  gap: var(--v3-space-4);
-  color: var(--v3-text-warning-dark);
-  font-weight: 700;
-}
-
 /* --- Return and spend ---------------------------------------------------- */
 .lc-mh__split {
   display: grid;
@@ -700,24 +677,6 @@ button.lc-mh__pill:focus-visible {
 }
 
 /* Green always means sales, and leads. Spend is the quiet neutral beside it. */
-.lc-mh [data-series='revenue'] {
-  --bar: var(--v3-primary);
-}
-
-.lc-mh [data-series='spend'] {
-  --bar: color-mix(in srgb, var(--v3-text-dark) 65%, var(--v3-white));
-}
-
-/* The top broadcasts and flows sit back behind the bar they are part of. */
-.lc-mh__pair .lc-mh__meters {
-  --bar: color-mix(in srgb, var(--v3-primary) 50%, var(--v3-white));
-}
-
-/* Lighter step of the same hue: the unfilled part of a bar. */
-.lc-mh [data-series] {
-  --bar-light: color-mix(in srgb, var(--bar) 14%, var(--v3-white));
-}
-
 /* The axis, the line and every point share these heights, so they line up. */
 .lc-mh__trend {
   --plot: 220px;
@@ -867,19 +826,54 @@ button.lc-mh__pill:focus-visible {
   gap: var(--v3-space-8);
 }
 
+.lc-mh__returns {
+  position: relative;
+}
+
+/* Clear of the icon in the corner. */
+.lc-mh__returns h2,
+.lc-mh__returns h2 + p {
+  padding-right: var(--v3-space-32);
+}
+
+/* The chart's figures as a table, opened from the info icon in the card's corner. */
 .lc-mh__details {
+  position: absolute;
+  top: var(--v3-space-16);
+  right: var(--v3-space-16);
   color: var(--mh-muted);
   font-size: var(--v3-text-xs-size);
 }
 
 .lc-mh__details summary {
+  display: flex;
   width: fit-content;
+  margin-left: auto;
+  list-style: none;
   cursor: pointer;
+}
+
+.lc-mh__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.lc-mh__details-panel {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--v3-space-4));
+  right: 0;
+  width: min(380px, 100cqw - 64px);
+  overflow-x: auto;
+  padding: var(--v3-space-4) var(--v3-space-12);
+  box-sizing: border-box;
+  border: 1px solid var(--mh-line);
+  border-radius: var(--v3-radius-8);
+  background: var(--v3-white);
+  box-shadow: 0 8px 24px rgb(3 3 3 / 12%);
 }
 
 .lc-mh__details table {
   width: 100%;
-  margin-top: var(--v3-space-8);
   border-collapse: collapse;
 }
 
@@ -894,6 +888,14 @@ button.lc-mh__pill:focus-visible {
   text-align: left;
 }
 
+.lc-mh__details :is(th, td) + :is(th, td) {
+  padding-left: var(--v3-space-12);
+}
+
+.lc-mh__details tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
 .lc-mh__details thead th {
   font-weight: 700;
 }
@@ -904,89 +906,233 @@ button.lc-mh__pill:focus-visible {
   gap: var(--v3-space-16);
 }
 
-/* Fills the card beside the taller chart, but not when its table is open. */
-.lc-mh__split .lc-mh__meters {
+/* Spend, row by row like the cards above. The rows share the height of the chart beside them,
+   and each row's bar takes whatever its two lines of text leave. */
+.lc-mh__spend h2 {
+  width: fit-content;
+}
+
+.lc-mh__spend ul {
   flex: 1;
-  max-height: 360px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--mh-line);
+}
+
+.lc-mh__spend li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  color: var(--v3-text-gray-dark);
+}
+
+/* Every bar list reads the same way: what it is, the amount at the far end, its share inside the bar. */
+.lc-mh__bar-head {
+  display: flex;
   justify-content: space-between;
+  gap: var(--v3-space-12);
+}
+
+.lc-mh__bar-head strong {
+  font-size: var(--v3-h5-size);
+  line-height: var(--v3-h5-line);
+}
+
+/* Spend bars stretch to fill the card beside the chart. */
+.lc-mh__spend .lc-mh__meter {
+  flex: 1;
+  height: auto;
+  min-height: 22px;
+}
+
+.lc-mh__meter em {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* The share, on a white chip so it reads over the fill and the track alike. */
+.lc-mh__meter em,
+.lc-mh__stack em {
+  margin-left: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--v3-white);
+  box-shadow: 0 1px 3px rgb(3 3 3 / 12%);
+  color: var(--v3-text-gray-dark);
+  font-size: var(--v3-text-xs-size);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The earlier stretch. The white edge keeps it visible over the bar as well as the track. */
+.lc-mh__meter b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--v3-text-dark);
+  box-shadow: 0 0 0 1px var(--v3-white);
+}
+
+/* The key to the line on each bar, drawn the same way. */
+.lc-mh__spend-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+  padding-bottom: var(--v3-space-8);
+}
+
+.lc-mh__spend-legend i {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--v3-text-dark);
 }
 
 .lc-mh__meters li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px var(--v3-space-12);
-}
-
-.lc-mh__meter-value {
-  color: var(--mh-muted);
-}
-
-.lc-mh__meter-value strong {
-  margin-right: var(--v3-space-4);
-  color: var(--v3-text-dark);
-  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .lc-mh__meter {
+  position: relative;
   display: block;
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 0 4px 4px 0;
-  background: var(--bar-light);
+  height: 32px;
+  border-radius: 4px;
+  /* The same lime shader as the fill, washed out. */
+  background:
+    linear-gradient(rgb(255 255 255 / 84%), rgb(255 255 255 / 84%)),
+    var(--v3-grey-200) url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100%;
 }
 
 .lc-mh__meter i {
   display: block;
-  background: var(--bar);
   height: 100%;
   border-radius: inherit;
 }
 
-/* --- Suggestions --------------------------------------------------------- */
-.lc-mh .lc-mh__grow {
+.lc-mh__meter i,
+.lc-mh__stack i,
+.lc-mh__key::before {
+  /* The hero's lime shader, 10% toned down, still standing out from its paler track.
+     The solid colour shows if the image does not load. */
+  background:
+    linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%)),
+    var(--v3-green-primary-200) url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100%;
+}
+
+/* All sales in one bar: a segment per source, each at least as wide as its chip. */
+.lc-mh__stack {
+  display: flex;
+  gap: 2px;
+  height: 46px;
+}
+
+.lc-mh__stack i {
+  display: flex;
+  flex-basis: 0;
+  align-items: center;
+  min-width: max-content;
+  padding-right: 6px;
+  border-radius: 4px;
+}
+
+/* The second source is the same shader, washed lighter, in the bar and in its key. */
+.lc-mh__stack i:nth-child(2),
+.lc-mh__pair > div:nth-child(2) > .lc-mh__key::before {
+  background:
+    linear-gradient(rgb(255 255 255 / 58%), rgb(255 255 255 / 58%)),
+    var(--v3-green-primary-200) url('../../assets/ai-shader-lime.webp') 0 0 / 100% 100%;
+}
+
+.lc-mh__key {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+}
+
+.lc-mh__key::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* --- Action cards: suggestions and sending health ------------------------ */
+.lc-mh .lc-mh__grow,
+.lc-mh .lc-mh__health,
+.lc-mh .lc-mh__spend {
+  padding-top: 20px;
   padding-bottom: var(--v3-space-8);
 }
 
-/* Title and projection share a line; the projection wraps under it when there is no room. */
-.lc-mh__grow-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--v3-space-8) var(--v3-space-16);
-}
-
-.lc-mh .lc-mh__projection {
-  color: var(--mh-muted);
-  font-size: var(--v3-text-xs-size);
-  line-height: 18px;
-}
-
-.lc-mh__projection strong {
-  font-size: var(--v3-h2-size);
-  line-height: var(--v3-h2-line);
-}
-
-.lc-mh__suggestions {
+.lc-mh__actions {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
+/* The heading, with the way to the rest of the list at the far end. */
+.lc-mh__grow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v3-space-8) var(--v3-space-16);
+  /* The button's height, so both cards' rows start level. */
+  min-height: 32px;
+}
+
+/* The same quiet pill as the rows' buttons. */
+.lc-mh__grow .lc-mh__more {
+  height: 32px;
+  padding: 0 var(--v3-space-12) 0 var(--v3-space-16);
+  gap: var(--v3-space-8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-mh__more svg {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .lc-mh__more:hover svg {
+    transform: translateX(2px);
+  }
+}
+
 /* Reaches 8px from the card's edge, so its 8px corners sit inside the card's 16px ones. */
-.lc-mh__suggestions li {
+.lc-mh__actions li {
   position: relative;
   flex: 1;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 160px 152px;
+  grid-template-columns: 40px minmax(0, 1fr) auto 32px;
   align-items: center;
   gap: var(--v3-space-4) var(--v3-space-16);
   margin-inline: calc(var(--v3-space-16) * -1);
-  padding: 20px var(--v3-space-16);
+  padding: 14px var(--v3-space-16);
   border-radius: var(--v3-radius-8);
+  color: var(--v3-text-gray-dark);
+  cursor: pointer;
 }
 
-.lc-mh__suggestions li::before {
+/* The supporting lines, in the lighter gray so the title and estimate lead. */
+.lc-mh__actions li p,
+.lc-mh__actions .lc-mh__estimate > span {
+  color: var(--v3-text-gray-default);
+}
+
+.lc-mh__actions .lc-mh__estimate .lc-mh__info {
+  color: inherit;
+}
+
+.lc-mh__actions li::before {
   content: '';
   position: absolute;
   inset: 0 var(--v3-space-16) auto;
@@ -994,68 +1140,126 @@ button.lc-mh__pill:focus-visible {
   background: var(--mh-line);
 }
 
-.lc-mh__suggestion-icon {
+.lc-mh__action-icon {
   border-radius: var(--v3-radius-8);
+  background: var(--v3-grey-200);
+  color: var(--v3-grey-800);
+}
+
+/* Sending health: each row is its own white card on the wash, 8px apart and from the edge.
+   It has no figure column, so its text gets the room. */
+.lc-mh__health .lc-mh__actions {
+  gap: var(--v3-space-8);
+}
+
+.lc-mh__health .lc-mh__actions li {
+  grid-template-columns: 40px minmax(0, 1fr) 32px;
+  background: var(--v3-white);
+  box-shadow:
+    0 0 0 1px var(--v3-grey-300),
+    0 1px 2px rgb(3 3 3 / 4%);
+}
+
+.lc-mh__health .lc-mh__actions li::before {
+  display: none;
+}
+
+.lc-mh__health [data-warning='true'] .lc-mh__action-icon {
+  background: var(--v3-background-warning-light);
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mh__health [data-warning='true'] p {
+  color: var(--v3-text-warning-dark);
+  font-weight: 700;
+}
+
+.lc-mh__health [data-warning='true'] p svg {
+  display: inline-block;
+  margin-left: var(--v3-space-4);
+  vertical-align: -2px;
+}
+
+/* Right-aligned, so the figure sits against the button it belongs to. */
+.lc-mh__actions .lc-mh__estimate {
+  text-align: right;
 }
 
 .lc-mh__estimate strong {
   display: block;
-  font-size: var(--v3-h4-size);
-  line-height: var(--v3-h4-line);
+  /* Stops short of the info icon (18px and its 2px gap) and spreads to the label's width,
+     so the figure starts and ends with "Estimated sales". */
+  margin-right: 20px;
+  text-align-last: justify;
+  font-size: var(--v3-h5-size);
+  line-height: var(--v3-h5-line);
   white-space: nowrap;
 }
 
 .lc-mh__estimate > span {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 2px;
 }
 
-.lc-mh__suggestions .lc-mh__pill {
-  justify-content: space-between;
+/* Icon only: a square with the arrow in the middle. */
+.lc-mh__actions .lc-mh__pill {
+  justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 var(--v3-space-8) 0 var(--v3-space-12);
+  padding: 0;
 }
 
-/* The whole row opens the suggestion. */
-.lc-mh__suggestions .lc-mh__pill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+/* A row under the pointer, or with its button focused from the keyboard, lifts off the card. */
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)) {
+  background: var(--v3-white);
+  box-shadow:
+    0 0 0 1px var(--v3-grey-300),
+    0 2px 4px rgb(3 3 3 / 3%),
+    0 12px 24px -12px rgb(3 3 3 / 16%);
 }
 
-.lc-mh__suggestions li:hover {
-  background: var(--v3-primary-extra-light);
+.lc-mh__actions li:active {
+  box-shadow:
+    0 0 0 1px var(--v3-grey-300),
+    0 2px 6px -2px rgb(3 3 3 / 10%);
 }
 
-/* No lines against the hovered row's rounded corners. */
-.lc-mh__suggestions li:hover::before,
-.lc-mh__suggestions li:hover + li::before {
+/* No lines against the lifted row's edges. */
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible))::before,
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)) + li::before {
   opacity: 0;
 }
 
-.lc-mh__suggestions li:hover .lc-mh__suggestion-icon {
-  background: var(--v3-green-primary-000);
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)) .lc-mh__action-icon {
+  background: var(--v3-grey-300);
 }
 
-.lc-mh__suggestions li:hover .lc-mh__pill {
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)) .lc-mh__pill {
   border-color: var(--v3-primary-dark);
   background: var(--v3-primary-dark);
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--v3-primary-dark) 60%, transparent);
   color: var(--v3-white);
 }
 
-.lc-mh__suggestions .lc-mh__pill:active {
+.lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)):active .lc-mh__pill {
   background: var(--v3-text-primary-dark);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lc-mh__suggestions :is(li, .lc-mh__suggestion-icon, .lc-mh__pill) {
-    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  .lc-mh__actions :is(li, li::before, .lc-mh__action-icon, .lc-mh__pill, .lc-mh__pill svg) {
+    transition-property: background-color, border-color, box-shadow, color, opacity, transform;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .lc-mh__suggestions li:hover .lc-mh__pill svg {
+  .lc-mh__actions li:is(:hover, :has(.lc-mh__pill:focus-visible)) .lc-mh__pill svg {
     transform: translateX(2px);
+  }
+
+  .lc-mh__actions li:active .lc-mh__pill {
+    transform: scale(0.95);
   }
 }
 
@@ -1132,22 +1336,46 @@ button.lc-mh__pill:focus-visible {
 }
 
 @container (max-width: 620px) {
+  /* The table takes the card's full width. */
+  .lc-mh__details-panel {
+    right: calc(-1 * var(--v3-space-16));
+    width: 100cqw;
+    padding-inline: var(--v3-space-8);
+  }
+
+  .lc-mh__details :is(th, td) + :is(th, td) {
+    padding-left: 6px;
+  }
+
   .lc-mh__pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lc-mh__suggestions li {
+  .lc-mh__grow .lc-mh__actions li {
     grid-template-columns: 40px minmax(0, 1fr);
     gap: var(--v3-space-12) var(--v3-space-16);
   }
 
-  .lc-mh__suggestions li > :is(.lc-mh__estimate, .lc-mh__pill) {
+  .lc-mh__grow .lc-mh__actions li > :is(.lc-mh__estimate, .lc-tooltip-anchor) {
     grid-column: 2;
     justify-self: start;
   }
 
+  .lc-mh__grow .lc-mh__actions .lc-mh__estimate {
+    text-align: left;
+  }
+
+  .lc-mh__grow .lc-mh__actions .lc-mh__estimate > span {
+    justify-content: flex-start;
+  }
+
   .lc-mh__card {
     padding: var(--v3-space-16);
+  }
+
+  /* The card's padding is 16px here; keep the white rows 8px off its edge. */
+  .lc-mh__health .lc-mh__actions li {
+    margin-inline: calc(var(--v3-space-8) * -1);
   }
 
   .lc-mh__summary {

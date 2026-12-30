@@ -13,17 +13,19 @@ import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { useDemoLoading } from '../../hooks/useDemoLoading';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { SectionNav } from './SectionNav';
+import { ActionRow } from './ActionRow';
 import { ZERO_STATE } from '../../hooks/screenStates';
 import {
   PERIODS,
   customBounds,
   customPeriod,
   SUGGESTIONS,
+  dateRangeOf,
   demoNow,
   HEALTH,
   healthOf,
+  nextBroadcast,
   walletOf,
-  projectMonth,
   ratio,
   returnPerRupee,
   rupees,
@@ -37,7 +39,7 @@ import { Suggestions } from './Suggestions';
 import { Explorer } from './options/Explorer';
 import { MoneyFlow } from './options/MoneyFlow';
 import { Statement } from './options/Statement';
-import { AddFunds, type OptionProps } from './options/shared';
+import type { OptionProps } from './options/shared';
 import './MarketingHome.css';
 import './options/options.css';
 
@@ -64,6 +66,16 @@ export function summaryOf(period: Period) {
 
 const TABS: { id: Period['id']; label: string }[] = [...PERIODS, { id: 'custom', label: 'Custom' }];
 
+/** Up or down on the period before, as a percentage. */
+function Change({ value, neutral }: { value: number; neutral?: boolean }) {
+  return (
+    <span className="lc-mh__change" data-down={value < 0} data-neutral={neutral}>
+      <Icon name="arrow-up" size={12} />
+      <span className="lc-mh__sr-only">{value < 0 ? 'Down' : 'Up'}</span> {Math.abs(value)}%
+    </span>
+  );
+}
+
 /**
  * A headline number: what it is, the figure, and one line of context.
  * `neutral` is for a figure where up is not good news by itself, like spend.
@@ -88,10 +100,7 @@ function Stat({ label, value, change, neutral, onBreakdown, children }: StatProp
         {change !== null && (
           <>
             {' '}
-            <span className="lc-mh__change" data-down={change < 0} data-neutral={neutral}>
-              <Icon name="arrow-up" size={12} />
-              <span className="lc-mh__sr-only">{change < 0 ? 'Down' : 'Up'}</span> {Math.abs(change)}%
-            </span>
+            <Change value={change} neutral={neutral} />
           </>
         )}
       </p>
@@ -109,11 +118,10 @@ function Stat({ label, value, change, neutral, onBreakdown, children }: StatProp
 interface AnswerProps {
   period: Period;
   onBreakdown: () => void;
-  onProjections: () => void;
 }
 
-function Answer({ period, onBreakdown, onProjections }: AnswerProps) {
-  const { spend, revenue, change, spendChange, ordersChange, mover } = totalsOf(period);
+function Answer({ period, onBreakdown }: AnswerProps) {
+  const { spend, revenue, change, spendChange, ordersChange, returnChange, mover } = totalsOf(period);
   const perRupee = returnPerRupee(revenue, spend);
   return (
     <section className="lc-mh__card lc-mh__summary" aria-labelledby="lc-mh-answer" data-section="overall" data-anchor="marketing-home-return">
@@ -123,17 +131,16 @@ function Answer({ period, onBreakdown, onProjections }: AnswerProps) {
             'No sales counted yet'
           ) : (
             <>
-              <span className="lc-mh__label">You got back</span> <strong>{ratio(perRupee)}</strong> <span className="lc-mh__gradient">in sales for every ₹1 spent</span>
+              <span className="lc-mh__label">You got back</span>{' '}
+              <span className="lc-mh__headline">
+                <strong>{ratio(perRupee)}</strong> {returnChange !== null && <Change value={returnChange} />}
+              </span>{' '}
+              <span className="lc-mh__gradient">in sales for every ₹1 spent</span>
             </>
           )}
         </h2>
         <CountingNotes />
-        {period.weeks.some((w) => w.projected) && (
-          <button type="button" className="lc-mh__pill lc-mh__hero-action" onClick={onProjections}>
-            See projections
-            <Icon name="arrow-down" size={14} />
-          </button>
-        )}
+        <span className="lc-mh__dates">{dateRangeOf(period)}</span>
         {perRupee !== null && revenue > 0 && perRupee < 1 && (
           <p>
             Sales are below spend so far. <a href="#lc-mh-grow" onClick={(e) => {
@@ -170,32 +177,6 @@ function Answer({ period, onBreakdown, onProjections }: AnswerProps) {
   );
 }
 
-interface HealthItemProps {
-  label: string;
-  value: string;
-  note: string;
-  warning?: boolean;
-  action?: ReactNode;
-  /** Where the sidebar jumps to. */
-  section?: string;
-}
-
-function HealthItem({ label, value, note, warning = false, action, section }: HealthItemProps) {
-  return (
-    <li data-warning={warning} data-section={section}>
-      <div>
-        <h3>{label}</h3>
-        <p className="lc-mh__health-value">{value}</p>
-        <p className="lc-mh__muted">
-          {warning && <Icon name="alert-triangle" size={14} />}
-          {note}
-        </p>
-      </div>
-      {action}
-    </li>
-  );
-}
-
 /** Demo balances behind the "Wallet" screen states; the page otherwise has `HEALTH.balance`, which is low. */
 const DEMO_BALANCES: Record<string, number> = { 'wallet-healthy': 80_000, 'wallet-empty': 0, 'wallet-credit': -4_500 };
 
@@ -223,25 +204,58 @@ function WalletChip({ balance }: { balance: number }) {
   );
 }
 
-function Health({ balance, onSchedule }: { balance: number; onSchedule: () => void }) {
-  const { wallet, failed, next } = healthOf(demoNow(), balance);
+interface HealthProps {
+  balance: number;
+  failedPercent: number | undefined;
+  onSchedule: () => void;
+}
+
+/** What the admin already has running, and what to do about each. */
+function Health({ balance, failedPercent, onSchedule }: HealthProps) {
+  const { wallet, failed, next } = healthOf(demoNow(), balance, failedPercent);
+  const { state } = walletOf(balance);
+  const scheduled = nextBroadcast(demoNow());
   return (
-    <section className="lc-mh__card lc-mh__health" aria-label="Sending health" data-anchor="marketing-home-health">
-      <ul>
-        <HealthItem
-          {...wallet}
-          section="wallet"
-          action={<AddFunds low={wallet.warning} />}
-        />
-        <HealthItem {...failed} />
-        <HealthItem
-          {...next}
-          section="broadcast"
-          action={
-            <Button size="xs" variant="outline" aria-label="View scheduled broadcasts" onClick={onSchedule}>
-              View
-            </Button>
+    <section className="lc-mh__card lc-mh__health" aria-labelledby="lc-mh-health-title" data-anchor="marketing-home-health">
+      <div className="lc-mh__grow-head">
+        <h2 id="lc-mh-health-title">These need your attention</h2>
+      </div>
+      <ul className="lc-mh__actions">
+        <ActionRow
+          data-section="wallet"
+          data-warning={wallet.warning}
+          icon="wallet"
+          title={state === 'healthy' ? 'Your wallet is funded' : state === 'credit' ? 'Clear your wallet credit' : 'Recharge your wallet'}
+          note={
+            <>
+              {`${wallet.value} ${state === 'credit' ? 'used on credit' : 'left'}. ${wallet.note}`}
+              {wallet.warning && <Icon name="alert-triangle" size={14} />}
+            </>
           }
+          label="Add funds"
+          onAct={() => alert('Add funds')}
+        />
+        <ActionRow
+          data-warning={failed.warning}
+          icon="message-circle"
+          title={failed.warning ? 'Messages are failing' : 'Messages are getting through'}
+          note={
+            <>
+              {`${failed.value} failed. ${failed.note}`}
+              {failed.warning && <Icon name="alert-triangle" size={14} />}
+            </>
+          }
+          label="See where messages fail"
+          // Placeholder, like Add funds: there is no failure report to open yet.
+          onAct={() => alert('See where messages fail')}
+        />
+        <ActionRow
+          data-section="broadcast"
+          icon="broadcast"
+          title={scheduled ? `Next: ${next.value}` : 'No broadcast scheduled'}
+          note={next.note}
+          label="View scheduled broadcasts"
+          onAct={onSchedule}
         />
       </ul>
     </section>
@@ -375,24 +389,19 @@ export function MarketingHome() {
         </p>
       ) : (
         <>
-          <Answer
-            period={period}
-            onBreakdown={() => openSection('campaigns')}
-            onProjections={() => scrollToSection('projections')}
-          />
+          <Answer period={period} onBreakdown={() => openSection('campaigns')} />
           <div className="lc-mh__split">
             <Suggestions
               suggestions={SUGGESTIONS}
-              projected={period.id === 'month' ? projectMonth(totalsOf(period).revenue, period.days) : null}
               onOpen={select}
             />
-            <Health balance={balance} onSchedule={() => select('broadcast')} />
+            <Health balance={balance} failedPercent={screenState === 'messages-failing' ? 8.4 : undefined} onSchedule={() => select('broadcast')} />
           </div>
+          <Sources period={period} />
           <div className="lc-mh__split lc-mh__split--wide-last">
             <SpendSplit period={period} />
             <ReturnChart period={period} />
           </div>
-          <Sources period={period} />
         </>
       )}
     </>

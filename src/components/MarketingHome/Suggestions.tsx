@@ -1,45 +1,48 @@
 import { Tooltip } from '../Tooltip';
 import type { IconName } from '../iconPaths';
 import { Icon } from '../icons';
-import { rupees, type Suggestion } from '../../data/marketingHomeDemo';
+import { shortRupees, type Suggestion } from '../../data/marketingHomeDemo';
+import { ActionRow } from './ActionRow';
 
 interface SuggestionsProps {
   suggestions: Suggestion[];
-  /** Month-end revenue at the current pace; null when there is none to show. */
-  projected: number | null;
   onOpen: (item: Suggestion['opens']) => void;
 }
 
-/** The same icons the rail uses for these places. */
-const ICONS: Record<Suggestion['opens'], IconName> = { 'automation-flows': 'share', segments: 'users', broadcast: 'speakerphone' };
+/** By what the suggestion does: flows keep the rail's icon; the two that send a message show a signal. */
+const ICONS: Record<Suggestion['opens'], IconName> = { 'automation-flows': 'share', segments: 'broadcast', broadcast: 'broadcast' };
 
-export function Suggestions({ suggestions, projected, onOpen }: SuggestionsProps) {
+export function Suggestions({ suggestions, onOpen }: SuggestionsProps) {
   return (
     <section className="lc-mh__card lc-mh__grow" id="lc-mh-grow" aria-labelledby="lc-mh-grow-title" data-anchor="marketing-home-grow">
       <div className="lc-mh__grow-head">
-        <h2 id="lc-mh-grow-title">Grow your revenue</h2>
-        {projected !== null && (
-          <p className="lc-mh__projection">
-            On pace for about <strong>{rupees(projected)}</strong> this month at your current rate.
-          </p>
+        <h2 id="lc-mh-grow-title">We found ways to increase your revenue</h2>
+        {suggestions.length > 0 && (
+          // Placeholder, like Add funds: there is no longer list to open yet.
+          <button type="button" className="lc-mh__pill lc-mh__more" onClick={() => alert('See more suggestions')}>
+            See more suggestions
+            <Icon name="arrow-right" size={14} />
+          </button>
         )}
       </div>
       {suggestions.length === 0 ? (
-        <p className="lc-mh__suggestions lc-mh__muted">Nothing to suggest right now.</p>
+        <p className="lc-mh__actions lc-mh__muted">Nothing to suggest right now.</p>
       ) : (
-        <ul className="lc-mh__suggestions">
+        <ul className="lc-mh__actions">
           {suggestions.map((s) => (
-            <li key={s.id} data-anchor="marketing-home-suggestion" data-anchor-key={s.id}>
-              <span className="lc-mh__chip lc-mh__suggestion-icon" aria-hidden="true">
-                <Icon name={ICONS[s.opens]} size={20} />
-              </span>
-              <div>
-                <h3>{s.title}</h3>
-                <p className="lc-mh__muted">About {rupees(s.cost)} in message charges</p>
-              </div>
+            <ActionRow
+              key={s.id}
+              data-anchor="marketing-home-suggestion"
+              data-anchor-key={s.id}
+              icon={ICONS[s.opens]}
+              title={s.title}
+              note={`About ${shortRupees(s.cost)} in message charges`}
+              label={s.button}
+              onAct={() => onOpen(s.opens)}
+            >
               <div className="lc-mh__estimate">
                 <strong>
-                  +{rupees(s.revenueLow)} – {rupees(s.revenueHigh)}
+                  {shortRupees(s.revenueLow)} – {shortRupees(s.revenueHigh)}
                 </strong>
                 <span className="lc-mh__muted">
                   Estimated sales
@@ -50,11 +53,7 @@ export function Suggestions({ suggestions, projected, onOpen }: SuggestionsProps
                   </Tooltip>
                 </span>
               </div>
-              <button type="button" className="lc-mh__pill" onClick={() => onOpen(s.opens)}>
-                {s.button}
-                <Icon name="chevron-right" size={16} />
-              </button>
-            </li>
+            </ActionRow>
           ))}
         </ul>
       )}
