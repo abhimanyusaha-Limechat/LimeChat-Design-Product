@@ -1,0 +1,1391 @@
+/* The homepage's other versions, A to C. V3 tokens only.
+   Shared pieces first, then one block per version. */
+.lc-mho {
+  --muted: var(--v3-gray-70);
+  --line: var(--v3-grey-300);
+  --green: var(--v3-primary-dark);
+  container-type: inline-size;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--v3-white);
+  color: var(--v3-text-dark);
+  font-family: var(--v3-font-family), sans-serif;
+  font-size: var(--v3-body-b2-size);
+  line-height: var(--v3-body-b2-line);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.lc-mho[data-scrolling='true'] {
+  scrollbar-color: var(--v3-grey-400) transparent;
+}
+
+.lc-mho :is(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+
+.lc-mho :where(h1, h2, h3, p, ul, dl, dd, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+.lc-mho > div:not(.lc-state-switcher) {
+  margin-inline: auto;
+  transition: opacity 160ms ease-out;
+}
+
+/* The old numbers stay in place, dimmed, while a period loads: nothing jumps. */
+.lc-mho[aria-busy='true'] > div:not(.lc-state-switcher) > :not(header) {
+  opacity: 0.4;
+}
+
+.lc-mho :where(h1) {
+  font-size: var(--v3-h2-size);
+  line-height: var(--v3-h2-line);
+}
+
+.lc-mho :where(h2) {
+  font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+}
+
+.lc-mho :where(h3) {
+  font-size: var(--v3-h5-size);
+  line-height: var(--v3-h5-line);
+}
+
+.lc-mho :where(strong) {
+  font-weight: 700;
+}
+
+.lc-mho__muted {
+  color: var(--muted);
+}
+
+.lc-mho__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lc-mho__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v3-space-12);
+}
+
+.lc-mho__header > :first-child {
+  margin-right: auto;
+}
+
+.lc-mho .lc-mh__info {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: help;
+  vertical-align: -3px;
+}
+
+.lc-mho :is(.lc-mh__info, [role='slider'], [role='tab'], li > button):focus-visible {
+  outline: 2px solid var(--v3-primary);
+  outline-offset: 2px;
+}
+
+/* --- Bars ---------------------------------------------------------------- */
+.lc-mho__bars {
+  --bar: var(--v3-primary);
+  display: grid;
+  gap: var(--v3-space-16);
+}
+
+/* Spend is the quiet neutral; green always means sales. */
+.lc-mho__bars[data-tone='spend'] {
+  --bar: color-mix(in srgb, var(--v3-text-dark) 60%, var(--v3-white));
+}
+
+.lc-mho-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px var(--v3-space-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mho-bar i {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--v3-grey-300);
+}
+
+.lc-mho-bar b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar);
+}
+
+/* --- Days along the foot of a chart -------------------------------------- */
+.lc-mho__days {
+  position: relative;
+  grid-column: 1;
+  height: 28px;
+  color: var(--muted);
+}
+
+.lc-mho__days span {
+  position: absolute;
+  top: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lc-mho__days span:first-child {
+  transform: none;
+}
+
+.lc-mho__days span:last-child {
+  transform: translateX(-100%);
+}
+
+/* --- Running total (A) --------------------------------------------------- */
+.lc-mho-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 184px;
+  font-size: var(--v3-text-xs-size);
+  line-height: 16px;
+}
+
+.lc-mho-line__plot {
+  position: relative;
+  height: 184px;
+  border-bottom: 1px solid var(--v3-grey-400);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.lc-mho-line svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lc-mho-line polyline {
+  fill: none;
+  stroke: var(--green);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-mho-line polyline[data-line='previous'] {
+  stroke: var(--v3-grey-500);
+}
+
+.lc-mho-line polyline[data-line='projected'] {
+  stroke-dasharray: 2 6;
+}
+
+.lc-mho-line polygon {
+  fill: color-mix(in srgb, var(--v3-primary) 8%, transparent);
+}
+
+.lc-mho-line__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--v3-grey-500);
+}
+
+.lc-mho-line__cursor span {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lc-mho-line__cursor span[data-flip='true'] {
+  right: 8px;
+  left: auto;
+}
+
+.lc-mho-line__dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--v3-white);
+  transform: translate(-50%, 50%);
+}
+
+.lc-mho-line__dot[data-projected='true'] {
+  border: 2px solid var(--green);
+  background: var(--v3-white);
+}
+
+.lc-mho-line__dot[data-quiet='true'] {
+  width: 8px;
+  height: 8px;
+  background: var(--v3-grey-600);
+}
+
+.lc-mho-line__names {
+  position: relative;
+}
+
+.lc-mho-line__names p {
+  position: absolute;
+  left: 16px;
+  color: var(--green);
+  font-size: var(--v3-body-b2-size);
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.lc-mho-line__names p[data-quiet='true'] {
+  color: var(--muted);
+}
+
+/* --- Columns (B) --------------------------------------------------------- */
+.lc-mho-cols {
+  display: flex;
+  flex: 1;
+  padding: 0 0 28px 60px;
+  font-size: var(--v3-text-xs-size);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mho-cols__plot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 280px;
+  touch-action: pan-y;
+}
+
+.lc-mho-cols__tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.lc-mho-cols__tick span {
+  position: absolute;
+  right: calc(100% + 12px);
+  color: var(--muted);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.lc-mho-cols__slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  transition: opacity 120ms ease;
+}
+
+.lc-mho-cols__slot[data-dim='true'] {
+  opacity: 0.45;
+}
+
+.lc-mho-cols__slot i {
+  width: 56%;
+  max-width: 40px;
+  border-radius: 3px 3px 0 0;
+  background: var(--v3-primary);
+}
+
+.lc-mho-cols__slot[data-projected='true'] i {
+  background: var(--v3-primary-light);
+}
+
+.lc-mho-cols__slot b {
+  position: absolute;
+  width: 80%;
+  max-width: 52px;
+  height: 2px;
+  background: var(--v3-text-dark);
+}
+
+.lc-mho-cols__slot > span {
+  position: absolute;
+  top: calc(100% + 12px);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lc-mho-cols__tip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--v3-space-8) var(--v3-space-12);
+  border-radius: var(--v3-radius-4);
+  background: var(--v3-text-dark);
+  color: var(--v3-white);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(16px);
+}
+
+.lc-mho-cols__tip[data-flip='true'] {
+  transform: translateX(calc(-100% - 16px));
+}
+
+.lc-mho-cols__tip strong {
+  font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+}
+
+/* === A. Statement ======================================================== */
+.lc-mho-a {
+  max-width: 1104px;
+  padding: 32px 32px 96px;
+}
+
+.lc-mho-a__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin: 32px 0 28px;
+}
+
+.lc-mho-a__figure {
+  font-size: 72px;
+  font-weight: 500;
+  line-height: 80px;
+}
+
+.lc-mho-a__figure[data-expected='true'] {
+  color: var(--muted);
+}
+
+.lc-mho-a__sentence {
+  color: var(--muted);
+  font-size: var(--v3-h3-size);
+  line-height: var(--v3-h3-line);
+}
+
+.lc-mho-a__sentence strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.lc-mho-a__hero dl {
+  display: flex;
+}
+
+.lc-mho-a__hero dl > div {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+
+.lc-mho-a__hero dl > div:last-child {
+  padding-right: 0;
+}
+
+.lc-mho-a__hero dt {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-4);
+  height: 24px;
+  color: var(--muted);
+}
+
+.lc-mho-a__hero dd {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+.lc-mho-a__caption {
+  margin-bottom: var(--v3-space-12);
+  font-size: var(--v3-body-b2-size);
+  line-height: 20px;
+}
+
+.lc-mho-a .lc-mho-line {
+  margin-bottom: 36px;
+}
+
+.lc-mho-a__row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The section's name stays in view while its rows go by. */
+.lc-mho-a__row > :first-child {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+}
+
+/* One three-column grid for every section, so edges line up down the page. */
+.lc-mho-a__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+}
+
+.lc-mho-a__grid[data-wide='first'] > :first-child,
+.lc-mho-a__grid[data-wide='last'] > :last-child {
+  grid-column: span 2;
+}
+
+.lc-mho-a__grid :is(strong, span:not([class*='lc-btn'])) {
+  display: block;
+}
+
+.lc-mho-a__grid .lc-btn {
+  margin-top: var(--v3-space-12);
+}
+
+.lc-mho-a__row > div > ul.lc-mho-a__grid strong {
+  font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+}
+
+.lc-mho-a .lc-mho-a__grid .lc-mho-a__note {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-4);
+  color: var(--muted);
+}
+
+.lc-mho-a .lc-mho-a__grid [data-warning='true'] .lc-mho-a__note {
+  color: var(--v3-text-warning-dark);
+  font-weight: 600;
+}
+
+.lc-mho-a__rows > li + li {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.lc-mho-a__sub {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+/* === B. Explorer ========================================================= */
+.lc-mho[data-version='b'] {
+  background: var(--v3-grey-200);
+}
+
+.lc-mho-b {
+  max-width: 1440px;
+  padding: 20px 24px 32px;
+}
+
+.lc-mho-b__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: var(--v3-space-16);
+  margin-top: 20px;
+}
+
+.lc-mho-b__panel {
+  min-width: 0;
+  padding: 20px;
+  background: var(--v3-white);
+  border: 1px solid var(--line);
+  border-radius: var(--v3-radius-8);
+}
+
+.lc-mho-b__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v3-space-16);
+}
+
+.lc-mho-b__trend {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.lc-mho-b__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.lc-mho-b__metrics button {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--v3-space-8);
+  align-items: baseline;
+  padding: var(--v3-space-16) 20px;
+  border: 0;
+  background: var(--v3-grey-100);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.lc-mho-b__metrics button + button {
+  border-left: 1px solid var(--line);
+}
+
+.lc-mho-b__metrics button > span:first-child {
+  grid-column: 1 / -1;
+}
+
+.lc-mho-b__metrics button strong {
+  color: var(--v3-text-dark);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.lc-mho-b__metrics button:hover,
+.lc-mho-b__metrics button[aria-selected='true'] {
+  background: var(--v3-white);
+}
+
+.lc-mho-b__metrics button[aria-selected='true'] {
+  color: var(--v3-text-dark);
+}
+
+.lc-mho-b__metrics button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--v3-primary);
+}
+
+.lc-mho .lc-mho-b__metrics button:focus-visible {
+  outline-offset: -2px;
+}
+
+.lc-mho-b__change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.lc-mho-b__change[data-tone='down'] {
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mho-b__change[data-tone='neutral'] {
+  color: var(--muted);
+}
+
+.lc-mho-b__chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px;
+}
+
+.lc-mho-b__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v3-space-4) var(--v3-space-16);
+  color: var(--muted);
+}
+
+.lc-mho-b__legend h2 {
+  color: var(--v3-text-dark);
+}
+
+.lc-mho-b__legend .lc-tooltip-anchor {
+  margin: 0 auto 0 -12px;
+}
+
+.lc-mho-b__legend [data-key]::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--v3-primary);
+  vertical-align: -1px;
+}
+
+.lc-mho-b__legend [data-key='projected']::before {
+  background: var(--v3-primary-light);
+}
+
+.lc-mho-b__legend [data-key='previous']::before {
+  width: 14px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--v3-text-dark);
+  vertical-align: 4px;
+}
+
+.lc-mho-b__rail dl {
+  display: grid;
+  gap: var(--v3-space-12);
+  margin-top: var(--v3-space-16);
+}
+
+.lc-mho-b__rail dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--v3-space-16);
+}
+
+.lc-mho-b__rail dt,
+.lc-mho-b__rail dd span {
+  color: var(--muted);
+}
+
+.lc-mho-b__rail dd {
+  text-align: right;
+}
+
+.lc-mho-b__rail dd span {
+  display: block;
+}
+
+.lc-mho :is(.lc-mho-b__rail dd, .lc-mho-c__status) button:not(.lc-btn) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--v3-text-dark);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--v3-grey-500);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lc-mho-b__wallet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--v3-space-8) var(--v3-space-12);
+  align-items: center;
+  margin-top: var(--v3-space-12);
+  padding: var(--v3-space-12) var(--v3-space-16);
+  border-radius: var(--v3-radius-8);
+  background: var(--v3-grey-100);
+}
+
+.lc-mho-b__wallet[data-warning='true'] {
+  background: var(--v3-background-warning-light);
+}
+
+.lc-mho-b__wallet > div > * {
+  display: block;
+}
+
+.lc-mho-b__wallet strong {
+  font-size: var(--v3-h2-size);
+  line-height: var(--v3-h2-line);
+}
+
+.lc-mho-b__wallet p {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--v3-space-8);
+}
+
+.lc-mho-b__wallet svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.lc-mho-b__wallet[data-warning='true'] p {
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mho-b__todo {
+  flex: 1;
+}
+
+.lc-mho-b__todo ul {
+  margin: var(--v3-space-8) -12px -8px;
+}
+
+.lc-mho-b__todo li > button {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-12);
+  width: 100%;
+  padding: var(--v3-space-12);
+  border: 0;
+  border-radius: var(--v3-radius-8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.lc-mho-b__todo li > button:hover {
+  background: var(--v3-grey-100);
+}
+
+.lc-mho-b__todo li > button > span {
+  flex: 1;
+}
+
+.lc-mho-b__todo li span span {
+  display: block;
+  color: var(--muted);
+}
+
+.lc-mho-b__todo strong {
+  color: var(--green);
+}
+
+.lc-mho-b__todo svg {
+  flex-shrink: 0;
+  color: var(--v3-grey-600);
+}
+
+.lc-mho-b__campaigns {
+  padding: 20px 0 8px;
+}
+
+.lc-mho-b__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v3-space-12);
+  padding: 0 20px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row {
+  gap: 24px;
+  min-width: 884px;
+  padding: 0 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mho-b__campaigns .lc-dt__row--body {
+  height: 48px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row > * {
+  flex: 0 0 104px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row > :first-child {
+  flex: 1 0 200px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row > :nth-child(4) {
+  flex-basis: 144px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row > :nth-child(6) {
+  flex-basis: 128px;
+}
+
+.lc-mho-b__campaigns .lc-dt__row > :is(:nth-child(3), :nth-child(5), :nth-child(6)) {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lc-mho-b__campaigns .lc-dt__row--head > :nth-child(4) {
+  font-size: var(--v3-text-xs-size);
+  font-weight: 600;
+}
+
+.lc-mho-b__campaigns .lc-dt__row--body > :nth-child(2) {
+  color: var(--muted);
+}
+
+.lc-mho-b__campaigns .lc-mho-b__rest {
+  color: var(--muted);
+}
+
+.lc-mho-b__campaigns .lc-mho-b__rest::before {
+  display: none;
+}
+
+.lc-mho-b__share {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+}
+
+.lc-mho-b__share i {
+  height: 8px;
+  border-radius: 0 2px 2px 0;
+  background: var(--v3-primary);
+}
+
+.lc-mho-b__spend {
+  align-self: start;
+}
+
+.lc-mho-b__spend p {
+  margin: var(--v3-space-8) 0 var(--v3-space-16);
+  color: var(--muted);
+}
+
+.lc-mho-b__spend strong {
+  color: var(--v3-text-dark);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+/* === C. Money flow =======================================================
+   Ink on white, with one marking: green is Flows, which earns the most per rupee. */
+.lc-mho-c {
+  max-width: 1264px;
+  padding: 32px 32px 96px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mho-c__answer {
+  margin: 32px 0;
+}
+
+.lc-mho-c__answer h2 {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 48px;
+}
+
+.lc-mho-c__answer strong {
+  font-weight: inherit;
+}
+
+.lc-mho-a__sentence strong[data-down='true'],
+.lc-mho-c__answer strong[data-down='true'] {
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mho-c__answer p {
+  margin-top: var(--v3-space-8);
+  color: var(--muted);
+  font-size: var(--v3-h4-size);
+  line-height: var(--v3-h4-line);
+}
+
+.lc-mho-c__answer p strong {
+  color: var(--v3-text-dark);
+  font-weight: 500;
+}
+
+/* Every total on the page, in and out. */
+.lc-mho-c__picture strong {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+.lc-mho-c__picture {
+  display: grid;
+  grid-template-columns: 248px 40px 12px minmax(96px, 1fr) minmax(0, 584px);
+  align-items: center;
+  height: var(--tall);
+}
+
+/* The total sits level with its bar, and the breakdown hangs under it. */
+.lc-mho-c__in {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  align-self: stretch;
+  padding-right: 24px;
+}
+
+.lc-mho-c__in p {
+  display: flex;
+  grid-row: 2;
+  flex-direction: column;
+}
+
+.lc-mho-c__in p span {
+  color: var(--muted);
+}
+
+.lc-mho-c__in ul {
+  display: grid;
+  grid-row: 3;
+  align-content: start;
+  gap: var(--v3-space-4);
+  padding-top: var(--v3-space-16);
+}
+
+.lc-mho-c__in li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--v3-space-12);
+  color: var(--muted);
+}
+
+.lc-mho-c__in li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--band);
+}
+
+.lc-mho-c__in li span:first-of-type {
+  flex: 1;
+}
+
+.lc-mho-c__shared {
+  display: block;
+  color: var(--muted);
+  font-size: var(--v3-text-xs-size);
+  line-height: 16px;
+}
+
+.lc-mho-c__stake i {
+  display: block;
+  background: var(--band);
+}
+
+/* One colour a source, the same where money goes in and where it comes back. */
+.lc-mho-c [data-source='Broadcasts'] {
+  --band: color-mix(in srgb, var(--v3-text-dark) 18%, var(--v3-white));
+}
+
+.lc-mho-c [data-source='Flows'] {
+  --band: color-mix(in srgb, var(--v3-primary) 45%, var(--v3-white));
+}
+
+/* The plan fee pays for both, so it is an outline that starts no band. */
+.lc-mho-c__picture [data-source='fee']:is(i, li::before),
+.lc-mho-c__in [data-source='fee']::before {
+  background: var(--v3-white);
+  box-shadow: inset 0 0 0 1px var(--v3-grey-600);
+}
+
+.lc-mho-c__picture svg {
+  width: 100%;
+  height: var(--tall);
+}
+
+.lc-mho-c__picture path {
+  fill: var(--band);
+}
+
+/* --- The scale: ₹1 in, and what it became --- */
+.lc-mho-c__scale {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--v3-space-4);
+  padding-right: var(--v3-space-4);
+}
+
+.lc-mho-c__scale i {
+  width: 4px;
+  border: solid var(--v3-grey-600);
+  border-width: 1px 0 1px 1px;
+}
+
+.lc-mho-c__scale[data-end='out'] {
+  position: absolute;
+  inset: 0 auto 0 216px;
+  padding: 0 0 0 var(--v3-space-4);
+}
+
+.lc-mho-c__scale[data-end='out'] i {
+  align-self: stretch;
+  border-width: 1px 1px 1px 0;
+}
+
+.lc-mho-c__out {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-mho-c__out > [data-source] {
+  display: grid;
+  flex-basis: 0;
+  grid-template-columns: 216px minmax(0, 1fr);
+  align-items: center;
+  min-height: 0;
+}
+
+/* The end of the band, so it runs on from it with no edge. */
+.lc-mho-c__block {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  padding: 0 12px;
+  background: var(--band);
+}
+
+.lc-mho-c__out ul {
+  padding-left: 64px;
+}
+
+.lc-mho-c__out ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v3-space-12);
+  height: 32px;
+}
+
+.lc-mho-c__out ul li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* === C: what to send ===================================================== */
+.lc-mho-c__status {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-12);
+  margin-top: 40px;
+  padding: var(--v3-space-16) 20px;
+  border-radius: var(--v3-radius-8);
+  background: var(--v3-grey-100);
+}
+
+.lc-mho-c__status[data-warning='true'] {
+  background: var(--v3-background-warning-light);
+}
+
+.lc-mho-c__status svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 3px;
+  color: var(--v3-text-warning-dark);
+}
+
+.lc-mho-c__status p {
+  flex: 1;
+}
+
+.lc-mho-c__status :is(p > strong, p > span) {
+  display: block;
+}
+
+.lc-mho-c__failed {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-4);
+  margin: var(--v3-space-12) 0 40px;
+  color: var(--muted);
+}
+
+.lc-mho-c__failed[data-warning='true'] {
+  color: var(--v3-text-warning-dark);
+}
+
+/* The chat is as wide as a phone. */
+.lc-mho-c__send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(400px, 46%);
+  gap: 40px;
+}
+
+/* The ideas share the chat's height equally. */
+.lc-mho-c__send > :first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.lc-mho-c__send fieldset {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: 1fr;
+  gap: var(--v3-space-8);
+  min-width: 0;
+  margin-top: var(--v3-space-16);
+}
+
+.lc-mho-c__send label {
+  display: flex;
+  gap: var(--v3-space-12);
+  padding: var(--v3-space-16);
+  border: 1px solid var(--line);
+  border-radius: var(--v3-radius-8);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.lc-mho-c__send label:hover {
+  border-color: var(--v3-grey-400);
+}
+
+.lc-mho-c__send label:has(:checked) {
+  border-color: var(--v3-grey-600);
+  background: var(--v3-grey-100);
+}
+
+.lc-mho-c__send label:has(:focus-visible) {
+  outline: 2px solid var(--v3-primary);
+  outline-offset: 2px;
+}
+
+.lc-mho-c__send input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  outline: 0;
+  accent-color: var(--v3-primary-dark);
+}
+
+.lc-mho-c__send label span span {
+  display: block;
+  color: var(--muted);
+}
+
+.lc-mho-c__send label .lc-mho-c__estimate {
+  margin-bottom: var(--v3-space-4);
+  color: var(--v3-text-dark);
+}
+
+.lc-mho-c__preview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--v3-radius-8);
+}
+
+.lc-mho-c__store {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-8);
+  padding: var(--v3-space-12) var(--v3-space-16);
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.lc-mho-c__store .lc-avatar {
+  --lc-avatar-filled-bg: var(--v3-text-dark);
+}
+
+.lc-mho-c__chat {
+  flex: 1;
+  /* Room for the tallest draft, so nothing below moves when a shorter one is picked. */
+  min-height: 304px;
+  padding: var(--v3-space-16);
+  background: var(--v3-grey-200);
+}
+
+/* One width for every message, so only the words change between ideas. */
+.lc-mho-c__chat :is(.lc-message-bubble, .lc-message-bubble__row) {
+  width: 100%;
+}
+
+.lc-mho-c__chat .lc-message-bubble__bubble {
+  width: min(296px, 100%);
+}
+
+/* A template's picture is wide, not square. */
+.lc-mho-c__preview .lc-message-bubble__media {
+  width: 100%;
+  height: 144px;
+}
+
+.lc-mho-c__preview footer {
+  display: flex;
+  align-items: center;
+  gap: var(--v3-space-16);
+  padding: var(--v3-space-16);
+  border-top: 1px solid var(--line);
+}
+
+.lc-mho-c__preview footer p {
+  flex: 1;
+  color: var(--muted);
+}
+
+/* Container, not window: the sidebar takes its share first. */
+@container (max-width: 1000px) {
+  .lc-mho-a__row,
+  .lc-mho-b__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-a__row > :first-child {
+    position: static;
+  }
+
+  .lc-mho-c__picture {
+    grid-template-columns: 248px 40px 12px minmax(24px, 1fr) minmax(0, 528px);
+  }
+}
+
+@container (max-width: 920px) {
+  /* Too narrow for the picture: what went in, then what came back. */
+  .lc-mho-c__picture {
+    display: block;
+    height: auto;
+  }
+
+  .lc-mho-c__picture :is(svg, .lc-mho-c__stake, .lc-mho-c__scale) {
+    display: none;
+  }
+
+  .lc-mho-c__in {
+    display: block;
+    padding: 0 0 24px;
+  }
+
+  .lc-mho-c__out {
+    display: block;
+    height: auto !important;
+  }
+
+  .lc-mho-c__out > [data-source] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-c__block {
+    padding: var(--v3-space-12);
+  }
+
+  .lc-mho-c__out ul {
+    padding: 0 12px;
+  }
+
+  .lc-mho-c__out ul li {
+    height: 40px;
+  }
+
+  .lc-mho-c__send fieldset {
+    grid-auto-rows: auto;
+  }
+}
+
+@container (max-width: 760px) {
+  .lc-mho-a,
+  .lc-mho-c {
+    padding: 24px 16px 64px;
+  }
+
+  .lc-mho-b {
+    padding: 16px;
+  }
+
+  .lc-mho-a__figure {
+    font-size: 48px;
+    line-height: 56px;
+  }
+
+  .lc-mho-a__hero dl > div {
+    padding: 0 12px;
+  }
+
+  .lc-mho-a__hero dl > div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .lc-mho-a__hero dd {
+    font-size: var(--v3-h2-size);
+    line-height: var(--v3-h2-line);
+  }
+
+  /* The line takes the full width, and its names go under it. */
+  .lc-mho-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-line__names {
+    grid-row: 3;
+    margin-top: var(--v3-space-8);
+  }
+
+  .lc-mho-line__names p {
+    position: static;
+    transform: none;
+  }
+
+  .lc-mho-a__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-a__grid[data-wide='first'] > :first-child,
+  .lc-mho-a__grid[data-wide='last'] > :last-child {
+    grid-column: auto;
+  }
+
+  .lc-mho-b__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lc-mho-b__metrics button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-b__metrics button:nth-child(3) {
+    border-left: 0;
+  }
+
+  .lc-mho-b__metrics button:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  /* "Days 11–20" is wide: name every fourth. */
+  .lc-mho-cols__plot[data-few='true'] .lc-mho-cols__slot:not(:nth-of-type(4n + 1)) > span {
+    display: none;
+  }
+
+  .lc-mho-c__status {
+    flex-wrap: wrap;
+  }
+
+  .lc-mho-c__send {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lc-mho-c__status p {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .lc-mho-c__preview footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-mho :is(*, *::before, *::after) {
+    transition: none !important;
+  }
+}

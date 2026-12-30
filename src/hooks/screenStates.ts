@@ -51,7 +51,17 @@ const SCREEN_STATES: Record<string, readonly ScreenState[]> = {
   ],
   'helpdesk/analytics/tickets': [WITH_DATA, ZERO_STATE],
   'helpdesk/analytics/scheduled': [WITH_DATA, ZERO_STATE],
-  'marketing/home': [WITH_DATA, ZERO_STATE],
+  // Four designs of one page, kept side by side; the first is the one it opens in.
+  'marketing/home': [
+    { ...WITH_DATA, label: 'Original' },
+    { id: 'a', label: 'Version A: Statement' },
+    { id: 'b', label: 'Version B: Explorer' },
+    { id: 'c', label: 'Version C: Money flow' },
+    { id: 'wallet-healthy', label: 'Wallet: healthy' },
+    { id: 'wallet-empty', label: 'Wallet: no balance' },
+    { id: 'wallet-credit', label: 'Wallet: on credit' },
+    ZERO_STATE,
+  ],
   'automation/tasks': [WITH_DATA, ZERO_STATE, NO_SEARCH_RESULTS, NO_FILTER_RESULTS],
   // Opens in Version 2, the Helpdesk inbox page's boxed layout; Version 1 follows the Figma frames.
   'automation/settings/bot-settings': [VERSION_2, VERSION_1],

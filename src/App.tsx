@@ -424,7 +424,7 @@ export function App() {
 
           {page === 'analytics' && <AnalyticsScreen />}
 
-          {page === 'marketing-home' && <MarketingHome userName={USER_NAME} />}
+          {page === 'marketing-home' && <MarketingHome />}
 
           {page === 'home' && (
             <div style={{ padding: 24 }} data-anchor="home-intro">

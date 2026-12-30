@@ -24,11 +24,13 @@ export interface SegmentedTabsProps<Id extends string> {
   ariaLabel: string;
   /** Extra class on the track, for layout only. */
   className?: string;
+  /** 'sm' is the design system's 32px control, level with a default button. */
+  size?: 'sm';
 }
 
-export function SegmentedTabs<Id extends string>({ tabs, value, onChange, ariaLabel, className }: SegmentedTabsProps<Id>) {
+export function SegmentedTabs<Id extends string>({ tabs, value, onChange, ariaLabel, className, size }: SegmentedTabsProps<Id>) {
   return (
-    <div className={className ? `lc-segtabs ${className}` : 'lc-segtabs'} role="tablist" aria-label={ariaLabel}>
+    <div className={className ? `lc-segtabs ${className}` : 'lc-segtabs'} role="tablist" aria-label={ariaLabel} data-size={size}>
       {tabs.map((tab) => (
         <button
           key={tab.id}

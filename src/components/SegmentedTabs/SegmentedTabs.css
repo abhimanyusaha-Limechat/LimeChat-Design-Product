@@ -25,6 +25,15 @@
   cursor: pointer;
 }
 
+.lc-segtabs[data-size='sm'] {
+  gap: 2px;
+  padding: 2px;
+}
+
+.lc-segtabs[data-size='sm'] .lc-segtabs__tab {
+  padding: 4px 16px;
+}
+
 .lc-segtabs__tab[data-active='true'] {
   background: var(--v3-white);
   color: var(--v3-text-dark);
